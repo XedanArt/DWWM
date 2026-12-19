@@ -1,0 +1,28 @@
+# ?? Fichiers sensibles
+.env*
+!/.env             
+.env.dev
+.env.docker
+.env.local
+.env.test
+.env.prod
+morningsoul/.env.prod
+docker-compose.yaml
+
+# Symfony
+/vendor/
+/morningsoul/var/
+/morningsoul/templates/var/
+/morningsoul/vendor/
+/morningsoul/.phpunit.cache/
+/morningsoul/public/build/
+
+# Logs
+*.log
+
+# IDE
+.vscode/
+.idea/
+
+# Node
+node_modules/
