@@ -10,6 +10,10 @@ framework:
         default_path: '%kernel.project_dir%/translations'
         fallbacks: ['fr']
 
+    # Rate limiting : protège login, forgot_password et le formulaire de contact
+    # contre le brute force / le spam (stockage en cache, voir rate_limiter.yaml)
+    rate_limiter: true
+
     # Active les fragments HTTP (si tu utilises des contrôleurs comme services ou ESI)
     #fragments: true
 

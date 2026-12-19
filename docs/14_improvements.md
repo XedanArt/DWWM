@@ -2,7 +2,7 @@
 
 ## P0 — Immédiat (journalier, ~1 journée)
 
-1. **Initialiser un dépôt git** et pousser sur un remote privé (GitHub/GitLab) :
+1. **Initialiser un dépôt git** et pousser sur un remote privé (GitHub/GitLab) : ✅ **fait le 19/12/2026** (dépôt local `main`, merge avec `origin/ms-overhaul`, push à faire par le user) :
    ```bash
    cd "C:/Users/vinpe/Projets/Morning Soul"
    git init -b main
@@ -13,6 +13,9 @@
 2. **Révoquer la clé SendGrid** (dashboard SendGrid → API keys) et générer une nouvelle ;
    l'injecter via variable d'environnement uniquement (retirer de `.env.*` versionnés et du
    `docker-compose.yaml`). Idem `APP_SECRET` prod.
+   → ⚠️ **partiellement fait le 19/12/2026** : clé retirée de `docker-compose.yaml` et des fichiers
+   versionnés par git, mais la clé reste visible dans l'historique git distant → **révocation côté
+   SendGrid indispensable (action du user)**.
 3. **Nettoyer les débris** : supprimer `Morning Soul/{composer.json,composer.lock,vendor/,
    .env.dev,.env.docker}` (doublons racine), `morningsoul/templates/var/`, et décider du sort
    d'`arborescence.txt` (remplacé par `03_arborescence.md`).
@@ -21,10 +24,16 @@
 
 ## P1 — Sécurité (semaine)
 
-5. **CSRF + Form types sur reset-password et activate** (supprime la duplication et ferme un trou).
-6. **Stocker les tokens reset/activation hashés** (et séparer `activationToken` de `resetToken`).
-7. **Brancher `User::isBanned()`** dans `LoginAuthenticator::authenticate()` (message clair, log audit).
-8. **Rate limiting** Symfony sur login, forgot_password, contact (`framework.rate_limiter`).
+5. ~~**CSRF + Form types sur reset-password et activate**~~ ✅ **fait le 19/12/2026** (`NewPasswordFormType`,
+   templates passés en `form_*`, duplication reset/activate fusionnée dans `processNewPassword()`).
+6. ~~**Stocker les tokens reset/activation hashés**~~ ✅ **fait le 19/12/2026** (`TokenService` :
+   `generate()` + `hash()` SHA-256 en base, y compris SuperAdminController). *Reste : séparer
+   `activationToken` de `resetToken` (un seul champ aujourd'hui).*
+7. ~~**Brancher `User::isBanned()`** dans `LoginAuthenticator::authenticate()`~~ ✅ **fait le
+   19/12/2026** (message avec date de fin de ban).
+8. ~~**Rate limiting** Symfony sur login, forgot_password, contact~~ ✅ **fait le 19/12/2026**
+   (`config/packages/rate_limiter.yaml` : login 5/15 min, password_reset 3/h, contact_form 3/h ;
+   `symfony/rate-limiter` v7.3 installé).
 9. `composer audit` en CI + épingler `beberlei/doctrineextensions` (sortir de `dev-master`).
 
 ## P2 — Qualité de code (2-3 semaines)

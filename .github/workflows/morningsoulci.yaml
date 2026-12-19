@@ -2,9 +2,14 @@ name: Morning Soul CI
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, ms-overhaul ]
   pull_request:
     branches: [ main ]
+
+# L'application Symfony se trouve dans le sous-dossier morningsoul/ du dépôt
+defaults:
+  run:
+    working-directory: morningsoul
 
 jobs:
   setup:
@@ -31,7 +36,7 @@ jobs:
 
     steps:
     - name: Checkout code
-      uses: actions/checkout@v3
+      uses: actions/checkout@v4
 
     - name: Set up PHP
       uses: shivammathur/setup-php@v2

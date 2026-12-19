@@ -14,8 +14,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Bridge\Twig\Mime\TemplatedEmail;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
-use Symfony\Component\Uid\Uuid;
 use App\Service\Logging\AdminAuditLogger;
+use App\Service\TokenService;
 
 #[IsGranted('ROLE_SUPER_ADMIN')]
 #[Route('/superadmin')]
@@ -37,7 +37,8 @@ class SuperAdminController extends AbstractController
         EntityManagerInterface $em,
         MailerInterface $mailer,
         UserPasswordHasherInterface $hasher,
-        AdminAuditLogger $auditLogger
+        AdminAuditLogger $auditLogger,
+        TokenService $tokenService
     ): Response {
         $user = new User();
         $form = $this->createForm(AdminCreationType::class, $user);
@@ -55,19 +56,20 @@ class SuperAdminController extends AbstractController
                 $user->setRoles(['ROLE_ADMIN']);
 
                 $plainPassword = $form->get('plainPassword')->getData();
-                dump($plainPassword);
                 $hashedPassword = $hasher->hashPassword($user, $plainPassword);
                 $user->setPassword($hashedPassword);
 
-                $token = Uuid::v4()->toRfc4122();
-                $user->setResetToken($token);
+                // Le token en clair n'existe que dans le lien envoyé par email,
+                // seul son hash SHA-256 est stocké en base (voir TokenService).
+                $rawToken = $tokenService->generate();
+                $user->setResetToken($tokenService->hash($rawToken));
                 $user->setTokenExpiresAt((new \DateTime())->modify('+24 hours'));
 
                 $em->persist($user);
                 $em->flush();
 
                 $activationLink = $this->generateUrl('auth.activate', [
-                    'token' => $token
+                    'token' => $rawToken
                 ], UrlGeneratorInterface::ABSOLUTE_URL);
 
                 $email = (new TemplatedEmail())

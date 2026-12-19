@@ -4,14 +4,19 @@ namespace App\Controller;
 
 use App\Entity\User;
 use App\Form\LoginFormType;
+use App\Form\NewPasswordFormType;
 use App\Form\RegistrationFormType;
 use App\Form\ForgotPasswordType;
 use App\Service\MailService;
+use App\Service\TokenService;
+use Symfony\Component\DependencyInjection\Attribute\Target;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
+use Symfony\Component\Routing\Attribute\AsRoute;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 use Symfony\Component\Form\FormError;
@@ -20,6 +25,17 @@ use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
 
 class AuthController extends AbstractController
 {
+    /**
+     * Politique de mot de passe : 8 à 64 caractères, avec au moins une
+     * majuscule, une minuscule, un chiffre et un caractère spécial.
+     */
+    private const PASSWORD_POLICY_REGEX = '/^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[\W_]).{8,64}$/';
+
+    public function __construct(
+        private readonly TokenService $tokenService
+    ) {
+    }
+
     #[Route('/auth/login', name: 'app_login', methods: ['GET', 'POST'])]
     public function login(AuthenticationUtils $authenticationUtils): Response
     {
@@ -65,7 +81,7 @@ class AuthController extends AbstractController
 
                 $em->persist($user);
                 $em->flush();
-                
+
                 $mailService->sendAccountConfirmation($user->getEmail(), $user->getUsername());
 
                 $this->addFlash('success', 'Inscription réussie');
@@ -82,7 +98,8 @@ class AuthController extends AbstractController
     public function forgotPassword(
         Request $request,
         EntityManagerInterface $em,
-        MailService $mailService
+        MailService $mailService,
+        #[Target('password_reset.limiter')] RateLimiterFactoryInterface $passwordResetLimiter
     ): Response {
         if ($this->getUser()) {
             return $this->render('auth/already_logged_in.html.twig');
@@ -92,6 +109,16 @@ class AuthController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
+            // Rate limiting par IP : évite le spam de demandes de reset
+            $limiter = $passwordResetLimiter->create($request->getClientIp() ?? 'unknown');
+            if (!$limiter->consume()->isAccepted()) {
+                $this->addFlash('error', 'Trop de demandes de réinitialisation. Veuillez réessayer plus tard.');
+
+                return $this->render('auth/forgot_password.html.twig', [
+                    'form' => $form->createView(),
+                ]);
+            }
+
             $email = $form->get('email')->getData();
             $user = $em->getRepository(User::class)->findOneBy(['email' => $email]);
 
@@ -104,15 +131,17 @@ class AuthController extends AbstractController
                     return $this->redirectToRoute('auth.forgot_password');
                 }
 
-                $token = bin2hex(random_bytes(32));
-                $user->setResetToken($token);
+                // Le token en clair n'existe que dans le lien envoyé par email,
+                // seul son hash SHA-256 est stocké en base.
+                $rawToken = $this->tokenService->generate();
+                $user->setResetToken($this->tokenService->hash($rawToken));
                 $user->setTokenExpiresAt(new \DateTime('+1 hour'));
                 $user->setLastPasswordRequestAt($now);
 
                 $em->flush();
 
                 $resetLink = $this->generateUrl('auth.password_reset', [
-                    'token' => $token,
+                    'token' => $rawToken,
                 ], UrlGeneratorInterface::ABSOLUTE_URL);
 
                 $mailService->sendPasswordReset($user->getEmail(), $resetLink);
@@ -133,42 +162,16 @@ class AuthController extends AbstractController
         EntityManagerInterface $em,
         UserPasswordHasherInterface $passwordHasher
     ): Response {
-        if ($this->getUser()) {
-            return $this->render('auth/already_logged_in.html.twig');
-        }
-
-        $user = $em->getRepository(User::class)->findOneBy(['resetToken' => $token]);
-
-        if (!$user || $user->getTokenExpiresAt() < new \DateTime()) {
-            $this->addFlash('error', 'Lien invalide ou expiré.');
-            return $this->redirectToRoute('auth.forgot_password');
-        }
-
-        if ($request->isMethod('POST')) {
-            $newPassword = $request->request->get('newPassword');
-            $confirmPassword = $request->request->get('confirmPassword');
-
-            if ($newPassword !== $confirmPassword) {
-                $this->addFlash('error', 'Les mots de passe ne correspondent pas.');
-            } elseif (!preg_match('/^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[\W_]).{8,64}$/', $newPassword)) {
-                $this->addFlash('error', 'Le mot de passe doit contenir entre 8 et 64 caractères, avec une majuscule, une minuscule, un chiffre et un caractère spécial.');
-            } else {
-                $hashedPassword = $passwordHasher->hashPassword($user, $newPassword);
-                $user->setPassword($hashedPassword);
-                $user->setResetToken(null);
-                $user->setTokenExpiresAt(null);
-
-                $em->flush();
-
-                $this->addFlash('success', 'Ton mot de passe a été mis à jour.');
-                return $this->redirectToRoute('app_login');
-            }
-        }
-
-        return $this->render('auth/reset_password.html.twig', [
-            'token' => $token,
-            'user' => $user,
-        ]);
+        return $this->processNewPassword(
+            $token,
+            $request,
+            $em,
+            $passwordHasher,
+            'auth/reset_password.html.twig',
+            'auth.forgot_password',
+            'app_login',
+            'Ton mot de passe a été mis à jour.'
+        );
     }
 
     #[Route('/auth/logout', name: 'auth.logout')]
@@ -190,40 +193,72 @@ class AuthController extends AbstractController
         EntityManagerInterface $em,
         UserPasswordHasherInterface $passwordHasher
     ): Response {
+        return $this->processNewPassword(
+            $token,
+            $request,
+            $em,
+            $passwordHasher,
+            'auth/activate.html.twig',
+            'app_login',
+            'app_login',
+            'Votre compte est activé. Vous pouvez maintenant vous connecter.'
+        );
+    }
+
+    /**
+     * Logique commune à la réinitialisation de mot de passe et à l'activation
+     * de compte (validation du token, contrôle de la politique de mot de passe,
+     * hashage, purge du token, redirection).
+     *
+     * Le formulaire NewPasswordFormType apporte la protection CSRF et la
+     * comparaison motif/confirmation (RepeatedType).
+     */
+    private function processNewPassword(
+        string $token,
+        Request $request,
+        EntityManagerInterface $em,
+        UserPasswordHasherInterface $passwordHasher,
+        string $template,
+        string $invalidRedirectTo,
+        string $successRedirectTo,
+        string $successMessage
+    ): Response {
         if ($this->getUser()) {
             return $this->render('auth/already_logged_in.html.twig');
         }
 
-        $user = $em->getRepository(User::class)->findOneBy(['resetToken' => $token]);
+        // Le token reçu dans l'URL est comparé à son hash stocké en base
+        $user = $em->getRepository(User::class)->findOneBy([
+            'resetToken' => $this->tokenService->hash($token),
+        ]);
 
         if (!$user || $user->getTokenExpiresAt() < new \DateTime()) {
             $this->addFlash('error', 'Lien invalide ou expiré.');
-            return $this->redirectToRoute('app_login');
+            return $this->redirectToRoute($invalidRedirectTo);
         }
 
-        if ($request->isMethod('POST')) {
-            $newPassword = $request->request->get('newPassword');
-            $confirmPassword = $request->request->get('confirmPassword');
+        $form = $this->createForm(NewPasswordFormType::class);
+        $form->handleRequest($request);
 
-            if ($newPassword !== $confirmPassword) {
-                $this->addFlash('error', 'Les mots de passe ne correspondent pas.');
-            } elseif (!preg_match('/^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[\W_]).{8,64}$/', $newPassword)) {
-                $this->addFlash('error', 'Le mot de passe doit contenir entre 8 et 64 caractères, avec une majuscule, une minuscule, un chiffre et un caractère spécial.');
+        if ($form->isSubmitted() && $form->isValid()) {
+            $newPassword = $form->get('newPassword')->getData();
+
+            if (!preg_match(self::PASSWORD_POLICY_REGEX, $newPassword)) {
+                $form->get('newPassword')->addError(new FormError('Le mot de passe doit contenir entre 8 et 64 caractères, avec une majuscule, une minuscule, un chiffre et un caractère spécial.'));
             } else {
-                $hashedPassword = $passwordHasher->hashPassword($user, $newPassword);
-                $user->setPassword($hashedPassword);
+                $user->setPassword($passwordHasher->hashPassword($user, $newPassword));
                 $user->setResetToken(null);
                 $user->setTokenExpiresAt(null);
 
                 $em->flush();
 
-                $this->addFlash('success', 'Votre compte est activé. Vous pouvez maintenant vous connecter.');
-                return $this->redirectToRoute('app_login');
+                $this->addFlash('success', $successMessage);
+                return $this->redirectToRoute($successRedirectTo);
             }
         }
 
-        return $this->render('auth/activate.html.twig', [
-            'token' => $token,
+        return $this->render($template, [
+            'form' => $form->createView(),
             'user' => $user,
         ]);
     }

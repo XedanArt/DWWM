@@ -9,3 +9,4 @@ nommé `changelog.JJ.MM.AAAA.HHMM`). Le plus récent est en bas de cette liste.
 | `changelog.30.09.2025.00h19` | sitemap manuel, robots.txt, corrections mineures, récupération prod OVH |
 | `testmanuel.27.09.2025.18h23` | rapport de tests manuels (CSS/responsive 27-30/09) |
 | `changelog.19.12.2026.16h00` | **analyse complète + création du dossier `docs/`** (ce dossier) |
+| `changelog.19.12.2026.16h42` | **Lot A sécurité** : tokens hashés, CSRF/formulaires auth, rate limiting, ban branché, CI déplacée à la racine |

@@ -1,0 +1,22 @@
+# Rate limiting Symfony (framework.rate_limiter)
+# Protège les formulaires sensibles contre le brute force / le spam.
+# Stockage par défaut : cache (adapter/cache/) — persistant entre les requêtes.
+framework:
+    rate_limiter:
+        # Tentatives de connexion : 5 / 15 min par IP
+        login:
+            policy: fixed_window
+            limit: 5
+            interval: '15 minutes'
+
+        # Demandes de réinitialisation de mot de passe : 3 / heure par IP
+        password_reset:
+            policy: fixed_window
+            limit: 3
+            interval: '1 hour'
+
+        # Formulaire de contact : 3 / heure par IP
+        contact_form:
+            policy: fixed_window
+            limit: 3
+            interval: '1 hour'

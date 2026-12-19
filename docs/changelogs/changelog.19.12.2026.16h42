@@ -1,0 +1,48 @@
+19/12/2026 : 16H42
+
+LOT A — SÉCURITÉ (validé par le user) :
+
+Code nouveau :
+- src/Service/TokenService.php : génération de tokens (random_bytes 32 octets, hex)
+  + hashage SHA-256 ; les tokens de reset/activation ne sont plus stockés en clair
+  en base (AuthController + SuperAdminController).
+- src/Form/NewPasswordFormType.php : RepeatedType (confirmation du mot de passe),
+  CSRF automatique, utilisé par reset_password et activate.
+- config/packages/rate_limiter.yaml : limiters `login` (5 essais / 15 min),
+  `password_reset` (3 / h), `contact_form` (3 / h), politique fixed_window.
+- .github/workflows/morningsoulci.yaml (racine du repo) : CI déplacée depuis
+  morningsoul/.github/ et adaptée (working-directory: morningsoul, branches
+  main + ms-overhaul). L'ancien emplacement a été supprimé.
+
+Code modifié :
+- src/Controller/AuthController.php : réécriture — resetPassword()/activateAccount()
+  fusionnés dans processNewPassword() (template + redirections paramétrables),
+  token hashé via TokenService, rate limiting password_reset, politique de mot de
+  passe factorisée (constante PASSWORD_POLICY_REGEX).
+- src/Security/LoginAuthenticator.php : rate limiting par IP sur le login +
+  vérification User::isBanned() avec message indiquant la fin du ban.
+- src/Controller/HomepageController.php : rate limiting sur le formulaire contact.
+- src/Controller/SuperAdminController.php : token d'activation hashé (UUID en clair
+  remplacé), suppression du dump($plainPassword) qui exposait le mot de passe.
+- templates/auth/reset_password.html.twig + activate.html.twig : formulaires bruts
+  remplacés par form_start/form_errors/form_widget/form_end.
+- config/packages/framework.yaml : rate_limiter: true activé.
+- docker-compose.yaml : bloc environment MAILER_DSN en dur supprimé (la valeur vient
+  de .env.docker via env_file).
+- composer.json/lock : ajout symfony/rate-limiter v7.3.11.
+- .gitignore : /vendor/, /morningsoul/templates/var/, /morningsoul/.phpunit.cache/,
+  /morningsoul/public/build/ ajoutés.
+
+Points techniques :
+- En Symfony 7.3+, les cibles d'autowiring des rate limiters se nomment
+  `{name}.limiter` et l'alias de la classe concrète RateLimiterFactory est
+  déprécié : injection via RateLimiterFactoryInterface + #[Target('x.limiter')]
+  pour rester compatible et éviter les dépréciations (phpunit failOnDeprecation).
+- Validations : cache:clear OK, lint:yaml (23 fichiers) OK, lint:twig (52 fichiers) OK,
+  tests PHPUnit 2/2 OK.
+
+Rappel action user :
+- RÉVOQUER la clé SendGrid (dashboard SendGrid → API keys) : l'ancienne clé est
+  présente dans l'historique git distant, la retirer des fichiers ne suffit pas.
+- Push à effectuer par le user : git push origin main:ms-overhaul
+  (le merge avec origin/ms-overhaul est déjà fait localement, le push passera).

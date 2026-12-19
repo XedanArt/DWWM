@@ -15,6 +15,8 @@ use Symfony\Component\Security\Http\Authenticator\Passport\Badge\CsrfTokenBadge;
 use Symfony\Component\Security\Http\Authenticator\Passport\Badge\UserBadge;
 use Symfony\Component\Security\Http\Authenticator\Passport\Credentials\PasswordCredentials;
 use Symfony\Component\Security\Http\Authenticator\Passport\Passport;
+use Symfony\Component\DependencyInjection\Attribute\Target;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 
 // Authenticator personnalisé pour gérer la connexion via formulaire
 class LoginAuthenticator extends AbstractLoginFormAuthenticator
@@ -26,16 +28,19 @@ class LoginAuthenticator extends AbstractLoginFormAuthenticator
     private EntityManagerInterface $entityManager;
     private UrlGeneratorInterface $urlGenerator;
     private UserPasswordHasherInterface $passwordHasher;
+    private RateLimiterFactory $loginLimiter;
 
     // Constructeur : injection des dépendances
     public function __construct(
         EntityManagerInterface $entityManager,
         UrlGeneratorInterface $urlGenerator,
-        UserPasswordHasherInterface $passwordHasher
+        UserPasswordHasherInterface $passwordHasher,
+        #[Target('login.limiter')] RateLimiterFactoryInterface $loginLimiter
     ) {
         $this->entityManager = $entityManager;
         $this->urlGenerator = $urlGenerator;
         $this->passwordHasher = $passwordHasher;
+        $this->loginLimiter = $loginLimiter;
     }
 
     // Vérifie si la requête est une tentative de login
@@ -48,6 +53,12 @@ class LoginAuthenticator extends AbstractLoginFormAuthenticator
     // Authentifie l'utilisateur à partir des données du formulaire
     public function authenticate(Request $request): Passport
     {
+        // Rate limiting par IP : limite le brute force sur le formulaire de login
+        $limiter = $this->loginLimiter->create($request->getClientIp() ?? 'unknown');
+        if (!$limiter->consume()->isAccepted()) {
+            throw new CustomUserMessageAuthenticationException('Trop de tentatives de connexion. Veuillez réessayer dans quelques minutes.');
+        }
+
         // Récupération des données du formulaire
         $formData = $request->request->all('login_form');
         $email = $formData['email'] ?? '';
@@ -65,6 +76,14 @@ class LoginAuthenticator extends AbstractLoginFormAuthenticator
         // Vérification du mot de passe
         if (!$this->passwordHasher->isPasswordValid($user, $password)) {
             throw new CustomUserMessageAuthenticationException('Mot de passe invalide.');
+        }
+
+        // Compte banni : accès refusé tant que la sanction est en cours
+        if ($user->isBanned()) {
+            throw new CustomUserMessageAuthenticationException(sprintf(
+                'Ton compte est temporairement suspendu jusqu\'au %s.',
+                $user->getBanUntil()->format('d/m/Y H:i')
+            ));
         }
 
         // Création du passport et des badges nécessaires

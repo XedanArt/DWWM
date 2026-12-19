@@ -13,6 +13,8 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mime\Email;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\DependencyInjection\Attribute\Target;
+use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 
 
@@ -69,6 +71,8 @@ class HomepageController extends AbstractController
     public function support(
         Request $request,
         MailerInterface $mailer,
+        // Rate limiting par IP : limite le spam du formulaire de contact
+        #[Target('contact_form.limiter')] RateLimiterFactoryInterface $contactLimiter,
         // Canal personnalisé de logs, monolog.yaml
         #[Autowire(service: 'monolog.logger.contact_form')]
         LoggerInterface $logger
@@ -79,6 +83,19 @@ class HomepageController extends AbstractController
 
         // Si les contraintes sont respectées
         if ($form->isSubmitted() && $form->isValid()) {
+            $limiter = $contactLimiter->create($request->getClientIp() ?? 'unknown');
+            if (!$limiter->consume()->isAccepted()) {
+                $logger->warning('Formulaire de contact : limite de débit atteinte.', [
+                    'ip' => $request->getClientIp(),
+                    'userAgent' => $request->headers->get('User-Agent'),
+                ]);
+                $this->addFlash('danger', 'Trop de messages envoyés récemment. Veuillez réessayer dans une heure.');
+
+                return $this->render('contact/support.html.twig', [
+                    'form' => $form->createView(),
+                ]);
+            }
+
             /** @var array $data */
             // Récupération des données
             $data = $form->getData();
