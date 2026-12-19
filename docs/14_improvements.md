@@ -2,7 +2,7 @@
 
 ## P0 — Immédiat (journalier, ~1 journée)
 
-1. **Initialiser un dépôt git** et pousser sur un remote privé (GitHub/GitLab) : ✅ **fait le 19/12/2026** (dépôt local `main`, merge avec `origin/ms-overhaul`, push à faire par le user) :
+1. **Initialiser un dépôt git** et pousser sur un remote privé (GitHub/GitLab) : ✅ **fait le 19/12/2026** (dépôt local `main`, merge avec `origin/ms-overhaul`, push `main:ms-overhaul` réussi — `dca33cc` ; `push.default=upstream` réglé, le `git push` nu fonctionne) :
    ```bash
    cd "C:/Users/vinpe/Projets/Morning Soul"
    git init -b main
@@ -16,11 +16,12 @@
    → ⚠️ **partiellement fait le 19/12/2026** : clé retirée de `docker-compose.yaml` et des fichiers
    versionnés par git, mais la clé reste visible dans l'historique git distant → **révocation côté
    SendGrid indispensable (action du user)**.
-3. **Nettoyer les débris** : supprimer `Morning Soul/{composer.json,composer.lock,vendor/,
-   .env.dev,.env.docker}` (doublons racine), `morningsoul/templates/var/`, et décider du sort
-   d'`arborescence.txt` (remplacé par `03_arborescence.md`).
-4. **Réécrire `morningsoul/README.md`** (il dit juste « DWWM Formation ») — se baser sur
-   `00_overview.md`.
+3. ~~**Nettoyer les débris**~~ ✅ **fait le 19/12/2026 (Lot B)** : doublons racine
+   (`composer.json`, `composer.lock`, `vendor/` trackés par git → `git rm`, `.env.dev`,
+   `.env.docker` supprimés du disque). Reste : décider du sort d'`arborescence.txt`
+   (remplacé par `03_arborescence.md`) et de `morningsoul/templates/var/` (ignoré par git).
+4. ~~**Réécrire `morningsoul/README.md`**~~ ✅ **fait le 19/12/2026 (Lot B)** : pointeur
+   vers le README racine + `docs/` + démarrage rapide.
 
 ## P1 — Sécurité (semaine)
 
@@ -41,12 +42,16 @@
 10. Extraire la logique d'`AuthController` : `TokenService`, `PasswordPolicy` (constraint
     validator dédiée), throttling → rate limiter.
 11. Scinder `DashboardController` (262 l.) par sous-domaine (logs, modération, administration).
-12. Corriger le bug suspecté `TopicRepository::findFavoritesByUser` (`favoritedBy` vs
-    `favoriteTopics`) — un test fonctionnel le prouvera.
+12. ~~Corriger le bug suspecté `TopicRepository::findFavoritesByUser`~~ ✅ **fait le
+    19/12/2026 (Lot B)** : méthode supprimée (code mort — la relation `favoritedBy`
+    n'existe pas ; les favoris passent par `User::$favoriteTopics`).
 13. Index BDD : `(section_id, created_at)` sur topics, index sur `Post.created_at` ;
     remplacer `getPostCount()` par un COUNT.
-14. Harmoniser le nommage des routes (`app_login` vs `auth.*`).
-15. Corriger le `Makefile` (cible `seed` cassée) et sortir le mot de passe seed des arguments CLI.
+14. ~~Harmoniser le nommage des routes (`app_login` vs `auth.*`)~~ ✅ **fait le
+    19/12/2026 (Lot B)** : `app_login` → `auth.login` (11 fichiers).
+15. ~~Corriger le `Makefile` (cible `seed` cassée) et sortir le mot de passe seed des
+    arguments CLI~~ ✅ **fait le 19/12/2026 (Lot B)** : cible `seed` corrigée, mot de passe
+    externalisé (`SEED_PASSWORD ?=`).
 
 ## P3 — Tests & fiabilité (mois)
 

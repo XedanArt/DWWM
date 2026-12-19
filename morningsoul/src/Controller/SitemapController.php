@@ -19,7 +19,7 @@ class SitemapController extends AbstractController
     ): Response {
         $urls = [
             ['loc' => $urlGenerator->generate('homepage.index', [], UrlGeneratorInterface::ABSOLUTE_URL)],
-            ['loc' => $urlGenerator->generate('app_login', [], UrlGeneratorInterface::ABSOLUTE_URL)],
+            ['loc' => $urlGenerator->generate('auth.login', [], UrlGeneratorInterface::ABSOLUTE_URL)],
             ['loc' => $urlGenerator->generate('auth.register', [], UrlGeneratorInterface::ABSOLUTE_URL)],
             ['loc' => $urlGenerator->generate('auth.forgot_password', [], UrlGeneratorInterface::ABSOLUTE_URL)],
             ['loc' => $urlGenerator->generate('news.changelog', [], UrlGeneratorInterface::ABSOLUTE_URL)],

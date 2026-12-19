@@ -6,18 +6,25 @@ DOCKER_PHP=docker exec -it symfony_php php
 # Commandes locales
 LOCAL_PHP=php
 
-# Super admin
-# promote:
-# 	$(DOCKER_PHP) bin/console app:promote-super-admin superadmin@superadmin.fr
+# Compte super-admin : surchargez ces variables via l'environnement, ex. :
+#   SEED_PASSWORD='motdepasse-fort' make seed
+# Ne jamais commiter de mot de passe réel dans ce fichier.
+SEED_EMAIL ?= superadmin@superadmin.fr
+SEED_PASSWORD ?= ChangeMeNow!
 
-# demote:
-# 	$(DOCKER_PHP) bin/console app:demote-super-admin superadmin@superadmin.com
+# Promouvoir un compte en ROLE_SUPER_ADMIN
+promote:
+	$(DOCKER_PHP) bin/console app:promote-super-admin $(SEED_EMAIL)
 
-# Seed global
-seed: promote demote
+# Rétrograder un compte (retrait de ROLE_SUPER_ADMIN)
+demote:
+	$(DOCKER_PHP) bin/console app:demote-super-admin $(SEED_EMAIL)
+
+# Seed global (crée/met à jour le super-admin puis les contenus)
+seed: promote
 	$(DOCKER_PHP) bin/console app:seed-tags
 	$(DOCKER_PHP) bin/console app:seed-forum-sections
 	$(DOCKER_PHP) bin/console app:seed-changelog
 	$(DOCKER_PHP) bin/console app:seed-devblog
 	$(DOCKER_PHP) bin/console app:seed-presentations
-	$(DOCKER_PHP) bin/console app:seed-user superadmin@superadmin.fr SuperAdmin WQA123XSZ987edc@ ROLE_SUPER_ADMIN
+	$(DOCKER_PHP) bin/console app:seed-user $(SEED_EMAIL) SuperAdmin $(SEED_PASSWORD) ROLE_SUPER_ADMIN

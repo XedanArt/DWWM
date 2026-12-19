@@ -60,13 +60,4 @@ class TopicRepository extends ServiceEntityRepository
             ->getResult();
     }
 
-    public function findFavoritesByUser(User $user): \Doctrine\ORM\QueryBuilder
-    {
-        return $this->createQueryBuilder('t')
-            ->innerJoin('t.favoritedBy', 'u') // Assure-toi que 'favoritedBy' est bien le nom de la relation ManyToMany dans Topic
-            ->where('u = :user')
-            ->setParameter('user', $user)
-            ->orderBy('t.createdAt', 'DESC');
-    }
-
 }

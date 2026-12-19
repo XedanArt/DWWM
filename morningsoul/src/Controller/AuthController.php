@@ -36,7 +36,7 @@ class AuthController extends AbstractController
     ) {
     }
 
-    #[Route('/auth/login', name: 'app_login', methods: ['GET', 'POST'])]
+    #[Route('/auth/login', name: 'auth.login', methods: ['GET', 'POST'])]
     public function login(AuthenticationUtils $authenticationUtils): Response
     {
         if ($this->getUser()) {
@@ -85,7 +85,7 @@ class AuthController extends AbstractController
                 $mailService->sendAccountConfirmation($user->getEmail(), $user->getUsername());
 
                 $this->addFlash('success', 'Inscription réussie');
-                return $this->redirectToRoute('app_login');
+                return $this->redirectToRoute('auth.login');
             }
         }
 
@@ -169,7 +169,7 @@ class AuthController extends AbstractController
             $passwordHasher,
             'auth/reset_password.html.twig',
             'auth.forgot_password',
-            'app_login',
+            'auth.login',
             'Ton mot de passe a été mis à jour.'
         );
     }
@@ -199,8 +199,8 @@ class AuthController extends AbstractController
             $em,
             $passwordHasher,
             'auth/activate.html.twig',
-            'app_login',
-            'app_login',
+            'auth.login',
+            'auth.login',
             'Votre compte est activé. Vous pouvez maintenant vous connecter.'
         );
     }

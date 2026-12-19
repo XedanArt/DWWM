@@ -1,13 +1,10 @@
-# ?? Fichiers sensibles
+# Fichiers sensibles (jamais versionnés)
 .env*
-!/.env             
-.env.dev
-.env.docker
+!.env.example
 .env.local
 .env.test
 .env.prod
 morningsoul/.env.prod
-docker-compose.yaml
 
 # Symfony
 /vendor/

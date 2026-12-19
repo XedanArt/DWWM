@@ -22,7 +22,7 @@ use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 class LoginAuthenticator extends AbstractLoginFormAuthenticator
 {
     // Route du formulaire de login
-    public const LOGIN_ROUTE = 'app_login';
+    public const LOGIN_ROUTE = 'auth.login';
 
     // Services injectés
     private EntityManagerInterface $entityManager;
