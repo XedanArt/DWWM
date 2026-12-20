@@ -63,7 +63,8 @@
                 {% endif %}
 
                 <button class="user-toggle"
-                        onclick="toggleUserMenu('{{ user.id }}')"
+                        type="button"
+                        data-toggle="#user-menu-{{ user.id }}" data-toggle-class="hidden"
                         aria-controls="user-menu-{{ user.id }}"
                         aria-expanded="false"
                         aria-label="Afficher les actions pour {{ user.displayUsername }}">▼</button>
@@ -87,12 +88,12 @@
                       {% if not user.isBanned() %}
                         <a href="{{ path('dashboard.contact_user', { id: user.id }) }}">Contacter</a>
 
-                        <form method="post" action="{{ path('dashboard.ban_user', { id: user.id, duration: 24 }) }}" class="confirm-action" aria-label="Bannir {{ user.displayUsername }} pour 24h">
+                        <form method="post" action="{{ path('dashboard.ban_user', { id: user.id, duration: 24 }) }}" data-confirm="Bannir {{ user.displayUsername }} pendant 24h ?" aria-label="Bannir {{ user.displayUsername }} pour 24h">
                           <input type="hidden" name="_token" value="{{ csrf_token('ban-24-' ~ user.id) }}">
                           <button type="submit" class="btn btn-warning btn-sm">Bannir 24h</button>
                         </form>
 
-                        <form method="post" action="{{ path('dashboard.ban_user', { id: user.id, duration: 48 }) }}" class="confirm-action" aria-label="Bannir {{ user.displayUsername }} pour 48h">
+                        <form method="post" action="{{ path('dashboard.ban_user', { id: user.id, duration: 48 }) }}" data-confirm="Bannir {{ user.displayUsername }} pendant 48h ?" aria-label="Bannir {{ user.displayUsername }} pour 48h">
                           <input type="hidden" name="_token" value="{{ csrf_token('ban-48-' ~ user.id) }}">
                           <button type="submit" class="btn btn-warning btn-sm">Bannir 48h</button>
                         </form>
@@ -101,7 +102,7 @@
                       {% endif %}
 
                       {% if not isSelf %}
-                        <form method="post" action="{{ path('dashboard.delete_user', { id: user.id }) }}" class="confirm-action" aria-label="Supprimer {{ user.displayUsername }}">
+                        <form method="post" action="{{ path('dashboard.delete_user', { id: user.id }) }}" data-confirm="Supprimer définitivement le compte de {{ user.displayUsername }} ? Cette action est irréversible." aria-label="Supprimer {{ user.displayUsername }}">
                           <input type="hidden" name="_token" value="{{ csrf_token('delete-user-' ~ user.id) }}">
                           <button type="submit" class="btn btn-danger btn-sm">Supprimer</button>
                         </form>
@@ -119,9 +120,9 @@
 
       <nav class="alphabet-filter mt-3" aria-label="Filtrage alphabétique des utilisateurs">
         {% for letter in 'A'..'Z' %}
-          <button class="alphabet-button" onclick="filterUsersByLetter('{{ letter }}')" aria-label="Filtrer par {{ letter }}">{{ letter }}</button>
+          <button class="alphabet-button" type="button" data-filter-letter="{{ letter }}" aria-label="Filtrer par {{ letter }}">{{ letter }}</button>
         {% endfor %}
-        <button class="alphabet-button reset" onclick="resetUserFilter()" aria-label="Réinitialiser le filtre">Tous</button>
+        <button class="alphabet-button reset" type="button" data-filter-reset aria-label="Réinitialiser le filtre">Tous</button>
       </nav>
     </section>
 
@@ -156,24 +157,7 @@
   {% endif %}
 </main>
 
-<script>
-function toggleUserMenu(id) {
-  const menu = document.getElementById('user-menu-' + id);
-  menu.classList.toggle('hidden');
-}
-
-function filterUsersByLetter(letter) {
-  const users = document.querySelectorAll('.user-item');
-  users.forEach(user => {
-    const username = user.dataset.username.toUpperCase();
-    user.style.display = username.startsWith(letter) ? 'block' : 'none';
-  });
-}
-
-function resetUserFilter() {
-  document.querySelectorAll('.user-item').forEach(user => user.style.display = 'block');
-}
-
+<script nonce="{{ app.request.attributes.get('csp_nonce') }}">
 document.getElementById('search-user').addEventListener('input', function () {
   const query = this.value.toLowerCase();
   document.querySelectorAll('.user-item').forEach(user => {
@@ -198,13 +182,5 @@ document.getElementById('role-filter').addEventListener('change', function () {
   });
 });
 
-document.querySelectorAll('form.confirm-action').forEach(form => {
-  form.addEventListener('submit', function (e) {
-    const confirmed = confirm("Êtes-vous sûr de vouloir effectuer cette action ?");
-    if (!confirmed) {
-      e.preventDefault();
-    }
-  });
-});
 </script>
 {% endblock %}

@@ -86,7 +86,7 @@
 {% endblock %}
 
 {% block javascripts %}
-<script>
+<script nonce="{{ app.request.attributes.get('csp_nonce') }}">
   document.addEventListener('DOMContentLoaded', () => {
     let countdown = 60;
     const timerEl = document.getElementById('timer');

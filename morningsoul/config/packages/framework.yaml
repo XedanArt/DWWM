@@ -3,7 +3,13 @@ framework:
     secret: '%env(APP_SECRET)%'
 
     # La session ne démarre que si elle est utilisée (lecture/écriture)
-    session: true
+    session:
+      # Cookie de session durci : Secure uniquement sur requêtes HTTPS (auto),
+      # SameSite=Lax (bloque l'envoi cross-site tout en gardant la navigation propre),
+      # HttpOnly activé (déjà le défaut PHP, rappelé ici pour la lisibilité).
+      cookie_secure: auto
+      cookie_samesite: lax
+      cookie_httponly: true
 
     # Active le service de traduction (utile pour KnpPaginatorBundle et autres)
     translator:

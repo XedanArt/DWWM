@@ -96,9 +96,10 @@
     <script src="{{ asset('vendor/jquery/jquery-3.6.0.min.js') }}"></script>
     <script src="{{ asset('vendor/select2/select2.min.js') }}"></script>
     <script src="{{ asset('vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+    <script src="{{ asset('js/app.js') }}"></script>
 
     {% block javascripts %}
-      <script>
+      <script nonce="{{ app.request.attributes.get('csp_nonce') }}">
       {# Gestion des flashs #}
         document.addEventListener('DOMContentLoaded', () => {
           const flash = document.querySelector('.flash-overlay');

@@ -57,7 +57,7 @@
 
 <!-- TinyMCE -->
 <script src="{{ asset('js/tinymce/tinymce.min.js') }}"></script>
-<script>
+<script nonce="{{ app.request.attributes.get('csp_nonce') }}">
   document.addEventListener('DOMContentLoaded', () => {
     const form = document.querySelector('.newtopic-form');
     const contentCounter = document.getElementById('content-count');

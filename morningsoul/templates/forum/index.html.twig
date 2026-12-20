@@ -23,7 +23,7 @@
       <div class="forum-morningsoul">
         <h2 style="display: flex; justify-content: space-between; align-items: center;">
           À propos de Morning Soul
-          <button class="collapse-btn" onclick="toggleSection(this)">−</button>
+          <button class="collapse-btn" type="button">−</button>
         </h2>
         <div class="collapsible-body">
           <h5>Bienvenue sur le seuil du monde oublié...</h5>
@@ -37,7 +37,7 @@
       <div class="forum-informations">
         <h2 style="display: flex; justify-content: space-between; align-items: center;">
           Infos pratiques
-          <button class="collapse-btn" onclick="toggleSection(this)">−</button>
+          <button class="collapse-btn" type="button">−</button>
         </h2>
         <div class="collapsible-body">
           <ul>
@@ -51,7 +51,7 @@
       <div class="forum-announcement">
         <h2 style="display: flex; justify-content: space-between; align-items: center;">
           ANNONCES
-          <button class="collapse-btn" onclick="toggleSection(this)">−</button>
+          <button class="collapse-btn" type="button">−</button>
         </h2>
         <div class="collapsible-body">
           {% for announcement in announcements %}
@@ -69,7 +69,7 @@
       <div class="forum-highlight">
         <h2 style="display: flex; justify-content: space-between; align-items: center;">
           À LA UNE
-          <button class="collapse-btn" onclick="toggleSection(this)">−</button>
+          <button class="collapse-btn" type="button">−</button>
         </h2>
         <div class="collapsible-body">
           {% for topic in featuredTopics %}
@@ -89,7 +89,7 @@
 
       <div class="forum-search">
         <h2 style="display: flex; justify-content: space-between; align-items: center;">Rechercher par tag
-          <button class="collapse-btn" onclick="toggleSection(this)">−</button>
+          <button class="collapse-btn" type="button">−</button>
         </h2>
         <div class="collapsible-body">
           <form method="GET" action="{{ path('tag.search') }}">
@@ -102,7 +102,7 @@
       <div class="forum-toc">
         <h2 style="display: flex; justify-content: space-between; align-items: center;">
           Table des matières
-          <button class="collapse-btn" onclick="toggleSection(this)">−</button>
+          <button class="collapse-btn" type="button">−</button>
         </h2>
         <div class="collapsible-body">
           <ul class="forum-toc-list debug-border">
@@ -122,7 +122,7 @@
       <div class="forum-allcategory">
         <h2 style="display: flex; justify-content: space-between; align-items: center;">
           Derniers sujets créés
-          <button class="collapse-btn" onclick="toggleSection(this)">−</button>
+          <button class="collapse-btn" type="button">−</button>
         </h2>
         <div class="collapsible-body">
           {% for topic in topics|slice(0, 5) %}
@@ -139,7 +139,7 @@
   </div>
 
   {% if is_granted('ROLE_USER') or is_granted('ROLE_ADMIN') %}
-  <div class="forum-new-topic-btn" onclick="document.querySelector('#forum-new-topic-form').classList.toggle('visible')">
+  <div class="forum-new-topic-btn" data-toggle="#forum-new-topic-form">
     Nouveau Topic
   </div>
 
@@ -181,9 +181,9 @@
       <div class="quick-topic-form">
         <button type="button"
         class="forum-submit"
-        onclick="window.location.href='{{ path('topic_new') }}'"
-        aria-label="Création avanc�e">
-          <i class="icon-plus"></i> Création avanc�e
+        data-redirect="{{ path('topic_new') }}"
+        aria-label="Création avancée">
+          <i class="icon-plus"></i> Création avancée
         </button>
       </div>
     </div>
@@ -194,20 +194,8 @@
 </section>
 
 <!-- Script Select2 -->
-<script>
+<script nonce="{{ app.request.attributes.get('csp_nonce') }}">
 document.addEventListener('DOMContentLoaded', function () {
-  // Collapse toggle
-  function toggleSection(button) {
-    const parentDiv = button.closest('div');
-    const body = parentDiv.querySelector('.collapsible-body');
-    if (!body) return;
-
-    const isVisible = window.getComputedStyle(body).display !== 'none';
-    body.style.display = isVisible ? 'none' : 'block';
-    button.textContent = isVisible ? '+' : '−';
-  }
-  window.toggleSection = toggleSection;
-
   // Select2 pour création de tags (champ visible)
   const $tagSelect2 = $('#tag-select2');
   $tagSelect2.select2({

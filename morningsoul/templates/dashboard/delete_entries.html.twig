@@ -27,7 +27,7 @@
                 <strong class="delete-entries-card-title">{{ entry.title }}</strong>
                 <span class="delete-entries-card-date">{{ entry.date|date('d/m/Y') }}</span>
               </div>
-              <form method="post" action="{{ path('admin.entry.delete_item', { id: entry.id, type: 'devblog' }) }}" onsubmit="return confirm('Confirmer la suppression ?');" aria-label="Formulaire de suppression du devblog {{ entry.title }}">
+              <form method="post" action="{{ path('admin.entry.delete_item', { id: entry.id, type: 'devblog' }) }}" data-confirm="Confirmer la suppression de cette entrée ?" aria-label="Formulaire de suppression du devblog {{ entry.title }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('delete-entry-devblog-' ~ entry.id) }}">
                 <button class="delete-entries-btn">Supprimer</button>
               </form>
@@ -55,7 +55,7 @@
                 <strong class="delete-entries-card-title">Version {{ entry.version }}</strong>
                 <span class="delete-entries-card-date">{{ entry.date|date('d/m/Y') }}</span>
               </div>
-              <form method="post" action="{{ path('admin.entry.delete_item', { id: entry.id, type: 'changelog' }) }}" onsubmit="return confirm('Confirmer la suppression ?');" aria-label="Formulaire de suppression du changelog version {{ entry.version }}">
+              <form method="post" action="{{ path('admin.entry.delete_item', { id: entry.id, type: 'changelog' }) }}" data-confirm="Confirmer la suppression de cette entrée ?" aria-label="Formulaire de suppression du changelog version {{ entry.version }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('delete-entry-changelog-' ~ entry.id) }}">
                 <button class="delete-entries-btn">Supprimer</button>
               </form>
@@ -83,7 +83,7 @@
                 <strong class="delete-entries-card-title">{{ entry.title }}</strong>
                 <span class="delete-entries-card-date">{{ entry.createdAt|date('d/m/Y') }}</span>
               </div>
-              <form method="post" action="{{ path('admin.entry.delete_item', { id: entry.id, type: 'announcement' }) }}" onsubmit="return confirm('Confirmer la suppression ?');" aria-label="Formulaire de suppression de l’annonce {{ entry.title }}">
+              <form method="post" action="{{ path('admin.entry.delete_item', { id: entry.id, type: 'announcement' }) }}" data-confirm="Confirmer la suppression de cette entrée ?" aria-label="Formulaire de suppression de l’annonce {{ entry.title }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('delete-entry-announcement-' ~ entry.id) }}">
                 <button class="delete-entries-btn">Supprimer</button>
               </form>

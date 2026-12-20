@@ -20,7 +20,7 @@
         {% for message in messages %}
           <div class="flash-activate-message flash-{{ label }}">
             <span class="flash-activate-icon">⚠️</span> {{ message }}
-            <button class="flash-activate-close" onclick="this.parentElement.style.display='none';">×</button>
+            <button class="flash-activate-close" data-dismiss="">×</button>
           </div>
         {% endfor %}
       {% endfor %}

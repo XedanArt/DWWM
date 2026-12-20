@@ -26,7 +26,7 @@
       {% for admin in admins %}
         <li class="list-group-item d-flex justify-content-between align-items-center">
           <span>{{ admin.email }}</span>
-          <form method="post" action="{{ path('superadmin.revoke_admin.submit', { id: admin.id }) }}" onsubmit="return confirm('Confirmer la révocation de {{ admin.email }} ?')">
+          <form method="post" action="{{ path('superadmin.revoke_admin.submit', { id: admin.id }) }}" data-confirm="Confirmer la révocation de {{ admin.email }} ?">
             <button type="submit" class="btn btn-danger btn-sm">
               <i class="bi bi-person-x-fill me-1"></i> Révoquer
             </button>

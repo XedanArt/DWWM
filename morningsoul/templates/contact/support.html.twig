@@ -103,7 +103,7 @@
     </div>
   </section>
 
-  <script>
+  <script nonce="{{ app.request.attributes.get('csp_nonce') }}">
   (() => {
     'use strict';
     const forms = document.querySelectorAll('.needs-validation');

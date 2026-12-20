@@ -59,7 +59,7 @@ security:
 
     # Routes réservées aux admins ou super admins
     - { path: ^/admin, roles: ROLE_ADMIN }
-    - { path: ^/super-admin, roles: ROLE_SUPER_ADMIN }
+    - { path: ^/superadmin, roles: ROLE_SUPER_ADMIN }
 
   # Hiérarchie des rôles (héritage automatique)
   role_hierarchy:

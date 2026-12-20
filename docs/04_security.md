@@ -20,13 +20,21 @@
 | `/auth/login`, `/auth/register`, `/auth/forgot_password`, `/auth/reset-password`, `/auth/activate` | PUBLIC |
 | `/account*` | `ROLE_USER` |
 | `/dashboard`, `/admin` | `ROLE_ADMIN` |
-| `/super-admin` | `ROLE_SUPER_ADMIN` |
+| `/superadmin*` | `ROLE_SUPER_ADMIN` |
 
 Hiérarchie des rôles : `ROLE_SUPER_ADMIN` ⊃ `ROLE_ADMIN` ⊃ `ROLE_USER` (+ permission IMPERSONATE).
 
-⚠️ **Vérifier que `/forum`, topics, devblog, changelog sont bien publics** dans le `access_control`
-(seul un extrait a été audité — si une règle `main: anonymous ~ ^/` manque, des pages pourraient
-exiger un login par défaut).
+✅ **Accès forum vérifié le 20/12/2026 (Refactor H)** — le forum est **public en lecture** :
+
+| Page | Accès |
+|------|-------|
+| `/forum/section/{slug}`, `/forum/topic/{id}`, `/forum/rules` | PUBLIC ✅ (prouvé par `AccessControlTest`) |
+| Répondre à un sujet (`post.create`), créer un topic, favoris | `IS_AUTHENTICATED_FULLY` ✅ (template `topic.show` affiche « Connectez-vous pour répondre ») |
+| `/forum` (index/hub) | `#[IsGranted('IS_AUTHENTICATED_FULLY')]` ⚠️ login obligatoire pour voir le hub |
+
+⚠️ **Décalage à trancher** : le hub `/forum` exige un login alors que les sections/topics sont
+publics. Option proposée : passer l'index public pour rester cohérent avec « visible par tout
+le monde » (décision attendue du user — voir `14_improvements.md` item 37).
 
 ## Audit
 
@@ -59,9 +67,42 @@ enregistré via `autoconfigure`) :
 | `X-Frame-Options` | `SAMEORIGIN` |
 | `Referrer-Policy` | `strict-origin-when-cross-origin` |
 | `Permissions-Policy` | géolocalisation/micro/caméra désactivées |
+| `Strict-Transport-Security` | `max-age=31536000; includeSubDomains` — **prod uniquement** |
 
-⏳ **CSP avec nonces** à prévoir (Bootstrap/jQuery auto-hébergés aident, mais une CSP stricte
-reste l'étape suivante — voir `14_improvements.md`).
+## CSP avec nonces (Refactor H — ✅ fait le 20/12/2026)
+
+`src/EventListener/ContentSecurityPolicyListener.php` (double `#[AsEventListener]`) :
+
+1. **kernel.request** : génère un nonce `base64_encode(random_bytes(16))` et le pose en attribut
+   request `csp_nonce` → les templates l'injectent dans leurs `<script nonce="…">`.
+2. **kernel.response** : pose l'en-tête `Content-Security-Policy` (n'écrase pas un en-tête
+   déjà présent via `headers->has()`).
+
+Policy prod : `default-src 'self'; script-src 'self' 'nonce-{n}'; style-src 'self'
+'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self';
+frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'` (+
+`upgrade-insecure-requests` en prod).
+
+- **Zéro `<script>` inline nu, zéro handler inline** (`onclick=`/`onsubmit=`/`onchange=`/`onload=`)
+  dans les templates : tout passe par `public/js/app.js` (délégation d'évènements sur
+data-attributes) ou les nonces.
+- `style-src 'unsafe-inline'` assumé : Bootstrap/Select2 injectent du style inline ; la surface
+  d'attaque reste faible car `script-src` est verrouillé par nonce.
+- ⚠️ **En dev, la CSP contient une policy supplémentaire** émise par le WebProfilerBundle
+  (toolbar + HMR) — artefact attendu, le profiler est désactivé en prod (`bundles.php` :
+  `['dev' => true, 'test' => true]`). Le smoke test prod réel a confirmé : un seul nonce, identique
+  entre l'en-tête et le HTML de la même requête.
+
+## Cookies (Refactor H)
+
+`config/packages/framework.yaml` : `cookie_secure: auto`, `cookie_samesite: lax`,
+`cookie_httponly: true` — les cookies de session/remember-me sont posés en `Secure` dès qu'une
+requête arrive en HTTPS, sans casser le dev en HTTP.
+
+> **Note de déploiement** : le cache prod (`var/cache/prod/`) ne s'auto-invalide pas quand un
+fichier source change — un déploiement doit toujours faire `php bin/console cache:clear --env=prod`
+(comportement standard Symfony ; un container obsolète a déjà causé des 500 en prod pendant cette
+séance).
 
 ## Points de vigilance restants (voir `13_project_health.md`)
 
@@ -79,3 +120,8 @@ reste l'étape suivante — voir `14_improvements.md`).
    sessions (normal, mais à planifier).
 8. **Nettoyage des tokens expirés** : `app:tokens:purge` (voir `12_commands.md`) purge les
    tokens reset/activation expirés — à planifier (cron / Task Scheduler) en production.
+9. ~~CSP avec nonces~~ ✅ **fait (Refactor H)** — voir la section dédiée ci-dessus.
+10. **CSRF absente sur `post.create`** : le POST de réponse (`/forum/topic/{id}/post`) ne valide
+    aucun jeton CSRF — trou à combler (voir `14_improvements.md` item 36).
+11. **Index `/forum` réservé aux connectés** : décalage avec « forum visible par tout le monde » —
+    décision attendue (voir `14_improvements.md` item 37).

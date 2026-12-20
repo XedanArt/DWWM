@@ -16,11 +16,11 @@
    → ⚠️ **partiellement fait le 19/12/2026** : clé retirée de `docker-compose.yaml` et des fichiers
    versionnés par git, mais la clé reste visible dans l'historique git distant → **révocation côté
    SendGrid indispensable (action du user)**.
-3. ~~**Nettoyer les débris**~~ ✅ **fait le 19/12/2026 (Lot B)** : doublons racine
+3. ~~**Nettoyer les débris**~~ ✅ **fait le 19/12/2026 (Refactor B)** : doublons racine
    (`composer.json`, `composer.lock`, `vendor/` trackés par git → `git rm`, `.env.dev`,
    `.env.docker` supprimés du disque). Reste : décider du sort d'`arborescence.txt`
    (remplacé par `03_arborescence.md`) et de `morningsoul/templates/var/` (ignoré par git).
-4. ~~**Réécrire `morningsoul/README.md`**~~ ✅ **fait le 19/12/2026 (Lot B)** : pointeur
+4. ~~**Réécrire `morningsoul/README.md`**~~ ✅ **fait le 19/12/2026 (Refactor B)** : pointeur
    vers le README racine + `docs/` + démarrage rapide.
 
 ## P1 — Sécurité (semaine)
@@ -44,30 +44,30 @@
 
 ## P2 — Qualité de code (2-3 semaines)
 
-10. ~~Extraire la logique d'`AuthController`~~ ✅ **fait le 20/12/2026 (Lot C)** :
+10. ~~Extraire la logique d'`AuthController`~~ ✅ **fait le 20/12/2026 (Refactor C)** :
     `src/Service/TokenService.php` (tokens hashés, généré + vérifié), `src/Validator/
     PasswordPolicy.php` (contrainte dédiée), throttling login via rate limiter.
 11. ~~Scinder `DashboardController` (262 l.) par sous-domaine~~ ✅ **fait le
-    20/12/2026 (Lot C)** : `src/Controller/Dashboard/` (`ModerationController`,
+    20/12/2026 (Refactor C)** : `src/Controller/Dashboard/` (`ModerationController`,
     `EntriesController`, `LogsController`) — routes et templates inchangés.
 12. ~~Corriger le bug suspecté `TopicRepository::findFavoritesByUser`~~ ✅ **fait le
-    19/12/2026 (Lot B)** : méthode supprimée (code mort — la relation `favoritedBy`
+    19/12/2026 (Refactor B)** : méthode supprimée (code mort — la relation `favoritedBy`
     n'existe pas ; les favoris passent par `User::$favoriteTopics`).
 13. ~~Index BDD : `(section_id, created_at)` sur topics, index sur `Post.created_at` ;
-    remplacer `getPostCount()` par un COUNT~~ ✅ **fait le 20/12/2026 (Lot C)** :
+    remplacer `getPostCount()` par un COUNT~~ ✅ **fait le 20/12/2026 (Refactor C)** :
     migration `Version20261219170746` (`idx_topic_section_created`, `idx_post_created`) +
     attributs ORM ; `Topic::$postCount` transitoire + `PostRepository::countPostsByTopics()`
     (COUNT groupé, N+1 éliminé sur `/forum/section/{slug}`).
 14. ~~Harmoniser le nommage des routes (`app_login` vs `auth.*`)~~ ✅ **fait le
-    19/12/2026 (Lot B)** : `app_login` → `auth.login` (11 fichiers).
+    19/12/2026 (Refactor B)** : `app_login` → `auth.login` (11 fichiers).
 15. ~~Corriger le `Makefile` (cible `seed` cassée) et sortir le mot de passe seed des
-    arguments CLI~~ ✅ **fait le 19/12/2026 (Lot B)** : cible `seed` corrigée, mot de passe
+    arguments CLI~~ ✅ **fait le 19/12/2026 (Refactor B)** : cible `seed` corrigée, mot de passe
     externalisé (`SEED_PASSWORD ?=`).
 
 ## P3 — Tests & fiabilité (mois)
 
 16. ~~Tests fonctionnels auth + forum + accès rôles (plan dans `11_tests_ci.md`)~~
-    ✅ **fait le 20/12/2026 (Lot C)** : `tests/Controller/AuthTest.php` (6 tests) +
+    ✅ **fait le 20/12/2026 (Refactor C)** : `tests/Controller/AuthTest.php` (6 tests) +
     `tests/Controller/ForumTest.php` (5 tests) → **13/13 verts, 0 dépréciation**.
 17. ~~File d'attente pour les emails (Symfony Messenger + async message bus)~~ ✅ **fait le
     20/12/2026 (Batch final)** : `App\Message\SendMail` + `SendMailHandler` (rendu Twig,
@@ -75,7 +75,7 @@
     erreurs ; `messenger.yaml` : transport async (`MESSENGER_TRANSPORT_DSN`, `sync://` en dev),
     failure transport Doctrine `failed` ; table `messenger_messages` migrée (`Version20261220125926`).
 18. ~~Vérifier `doctrine:migrations:diff` == vide ; instaurer « toute modif d'entité ⇒
-    migration »~~ ✅ **fait le 20/12/2026 (Lot C)** : diff vide vérifié ; règle formalisée
+    migration »~~ ✅ **fait le 20/12/2026 (Refactor C)** : diff vide vérifié ; règle formalisée
     dans `changelogs/20.12.2026.md`.
 
 ## P4 — Confort / produit (quand même)
@@ -100,7 +100,7 @@ dossier et brancher `translations/`.
     impliquerait une infra externe (service + synchro Doctrine). À rouvrir si le forum grandit
     (critère : > quelques milliers de topics, ou recherche plein texte devenue nécessaire).
 
-## Lots D→G — séance du 20/12/2026 (suite) — ✅ tous faits
+## Refactors D→G — séance du 20/12/2026 (suite) — ✅ tous faits
 
 24. ~~Traçabilité des demandes de contact~~ ✅ **fait** : l'entité `Contact` gagne `createdAt`
     (+ table explicite `contact`) ; `HomepageController::support` persiste systématiquement la
@@ -109,7 +109,7 @@ dossier et brancher `translations/`.
 25. ~~Hygiène des tokens~~ ✅ **fait** : commande `app:tokens:purge` (purge des tokens
     reset/activation expirés) — à planifier en prod (cron/Task Scheduler).
 26. ~~En-têtes de sécurité HTTP~~ ✅ **fait** : `SecurityHeadersListener` (nosniff, frame
-    SAMEORIGIN, Referrer-Policy, Permissions-Policy). ⏳ CSP nonces = lot futur.
+    SAMEORIGIN, Referrer-Policy, Permissions-Policy). ⏳ CSP nonces = refactor futur.
 27. ~~Recherche dans une section du forum~~ ✅ **fait** : filtre `?q=` (LOWER LIKE) côté
     `ForumController::showSection` + formulaire GET dans la vue + CSS dédié ; test couvert.
 28. ~~Point de surveillance~~ ✅ **fait** : `/health` → JSON `{status, database, timestamp}`
@@ -120,11 +120,26 @@ dossier et brancher `translations/`.
 30. ~~Modèle d'environnement de test~~ ✅ **fait** : `morningsoul/.env.test.example`
     versionné (`!.env.test.example` dans `.gitignore`).
 
-## Lots futurs (proposition — à valider)
+## Refactor H — séance du 20/12/2026 — ✅ fait
 
-31. **CSP stricte avec nonces** (Bootstrap/jQuery auto-hébergés facilitent la tâche).
-32. **Tests d'accès rôles** : USER vs /dashboard, ADMIN vs /super-admin.
+31. ~~**CSP stricte avec nonces**~~ ✅ **fait** : `ContentSecurityPolicyListener` (nonce par
+    requête, attribut request `csp_nonce`), nonces injectés dans les 12 templates, zéro handler
+inline restant, JS global `public/js/app.js` (délégation data-attributes). Policy détaillée dans
+    `04_security.md`.
+32. ~~**Tests d'accès rôles**~~ ✅ **fait** : `tests/Controller/AccessControlTest.php` —
+    9 tests couvrant guest/membre/admin/superadmin × forum/dashboard/superadmin (36 tests /
+    96 assertions au total, verts).
+
+## Refactors futurs (proposition — à valider)
+
 33. **i18n** si multilingue redevient un besoin (recréer `translations/`).
 34. **Meilisearch** si le forum grandit (critère dans l'item 23).
 35. **Révocation clé SendGrid** + injection des secrets prod par variables d'environnement
     (action user côté SendGrid).
+36. **CSRF sur `post.create`** : le POST de réponse au forum ne valide aucun jeton CSRF —
+    ajouter un formulaire Symfony (ou au minimum un jeton de session) sur cette route.
+37. **Index `/forum` public ou non** : actuellement `IS_AUTHENTICATED_FULLY` (login requis pour
+    voir le hub) alors que sections/topics sont publics. Décision du user : passer public pour
+    la cohérence, ou garder le hub réservé aux membres.
+38. **Planifier `app:tokens:purge` + `bin/mysql-backup.sh`** en production (cron / Task
+    Scheduler — voir `12_commands.md`).

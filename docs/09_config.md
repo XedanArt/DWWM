@@ -10,7 +10,7 @@
 | `.env.prod` | prod | ⚠️ APP_SECRET + clé SendGrid en clair |
 | `.env.test` | MySQL local 127.0.0.1, DB test, secret faible | OK (gitignoré) |
 | `morningsoul/.env.test.example` | modèle générique de l'env de test (base `morningsoul_test`, `MAILER_DSN=null://null`, `MESSENGER sync://`) | ✅ créé le 20/12/2026, versionné (`!.env.test.example` dans `.gitignore`) |
-| ~~Racine `Morning Soul/.env.dev`, `.env.docker`~~ | doublons | ✅ supprimés le 19/12/2026 (Lot B) |
+| ~~Racine `Morning Soul/.env.dev`, `.env.docker`~~ | doublons | ✅ supprimés le 19/12/2026 (Refactor B) |
 
 **Règle d'or** : aucun secret dans les fichiers versionnés. Utiliser `config/services_prod.yaml`
 ou des variables d'environnement réelles injectées par l'hébergeur, et **révoquer la clé
@@ -38,7 +38,7 @@ SendGrid actuelle** (elle a circulé en clair).
 
 ## Makefile (racine de `morningsoul/`)
 
-~~`seed: promote demote` cassé~~ ✅ **corrigé le 19/12/2026 (Lot B)** : `seed: promote`,
+~~`seed: promote demote` cassé~~ ✅ **corrigé le 19/12/2026 (Refactor B)** : `seed: promote`,
 mot de passe seed externalisé (`SEED_PASSWORD`), cible `backup` ajoutée.
 
 ## CI

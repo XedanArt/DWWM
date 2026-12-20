@@ -5,7 +5,7 @@
 | Contrôleur | Lignes | Rôle | Qualité |
 |------------|--------|------|---------|
 | `AuthController` | ~230 | login, register, forgot/reset password, activate, logout | ✅ reset/activate fusionnés (`processNewPassword()`), Form types + CSRF, tokens hashés |
-| `Dashboard/{Moderation,Entries,Logs}Controller` | ~90 chacun | hub admin scindé par sous-domaine (Lot C) | ✅ DashboardController monolithique scindé le 20/12/2026 |
+| `Dashboard/{Moderation,Entries,Logs}Controller` | ~90 chacun | hub admin scindé par sous-domaine (Refactor C) | ✅ DashboardController monolithique scindé le 20/12/2026 |
 | `HealthController` | ~30 | `/health` → JSON `{status, database, timestamp}` | ✅ ajouté le 20/12/2026 (surveillance) |
 | `TopicController` | ~221 | liste/affichage/création topics, quarantaine, suppression | correct |
 | `ForumController` | ~170 | index sections, rules, new topic, **recherche `?q=`** (LOWER LIKE) | ✅ filtre de recherche de section ajouté le 20/12/2026 |
@@ -36,7 +36,7 @@
 5. ~~`getPostCount()` charge toute la collection~~ ✅ **fait** : `PostRepository::countPostsByTopics()`
    (COUNT groupé) + attribut transitoire `Topic::$postCount`.
 6. **Redirections post-login dupliquées** : superAdmin et admin tombent tous deux sur `dashboard`
-   — simplifier le conditionnel (lot futur, cosmétique).
+   — simplifier le conditionnel (refactor futur, cosmétique).
 
 ## Routes à protéger/vérifier
 

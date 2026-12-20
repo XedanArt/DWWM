@@ -38,7 +38,7 @@
                 <form method="post" action="{{ path('topic.restore', { id: topic.id }) }}">
                   <button type="submit" class="btn btn-sm btn-primary">Restaurer</button>
                 </form>
-                <form method="post" action="{{ path('topic.delete', { id: topic.id }) }}" onsubmit="return confirm('Supprimer définitivement ce topic ? Cette action est irréversible.')">
+                <form method="post" action="{{ path('topic.delete', { id: topic.id }) }}" data-confirm="Supprimer définitivement ce topic ? Cette action est irréversible.">
                   <button type="submit" class="btn btn-sm btn-danger">Supprimer</button>
                 </form>
               </div>

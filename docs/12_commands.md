@@ -36,7 +36,7 @@ SEED_PASSWORD='mot-de-passe-fort' make seed
 DB_USER=… DB_PASSWORD=… DB_NAME=… KEEP=14 make backup
 ```
 
-> ✅ Corrigé le 19/12/2026 (Lot B) : la dépendance cassée `seed: promote demote` est
+> ✅ Corrigé le 19/12/2026 (Refactor B) : la dépendance cassée `seed: promote demote` est
 > remplacée par `seed: promote` ; le mot de passe seed n'est plus figé dans le fichier
 > (variable d'environnement `SEED_PASSWORD`).
 
