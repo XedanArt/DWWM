@@ -112,8 +112,8 @@
             {{ knp_pagination_render(pagination) }}
           </div>
         {% else %}
-          {# Refactor J : les visiteurs ne paginent pas — mur d'inscription. #}
-          {% include 'forum/_guest_cta.html.twig' %}
+          {# Refactor J : les visiteurs ne paginent pas — rappel simple en bas du fil. #}
+          {% include 'forum/_guest_cta.html.twig' with { cta_variant: 'inline' } %}
         {% endif %}
       {% else %}
         <p class="no-comments">Aucune réponse pour l’instant.</p>

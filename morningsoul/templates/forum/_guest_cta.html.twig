@@ -1,44 +1,62 @@
-{# Refactor J — Widget flottant « invitation à s'inscrire » affiché aux visiteurs du forum.
+{# Refactor J — Rappel « invitation à s'inscrire » pour les visiteurs du forum.
    Le forum est public en lecture (mode teaser : 1re page + premières réponses),
    mais paginer, répondre ou créer un sujet exige un compte.
-   Comportement : petit pop-up en bas à droite, fermable ; une fois fermé,
-   un petit carré (🔒) reste visible en bas à droite pour réouvrir le message.
-   L'état « fermé » est mémorisé dans le navigateur (localStorage). #}
-<div class="guest-forum-cta-widget" id="guest-forum-cta-widget" data-open="true">
-  <button type="button" class="guest-forum-cta-toggle" id="guest-forum-cta-toggle"
-          aria-expanded="true" aria-controls="guest-forum-cta-panel"
-          title="Vous consultez le forum en mode visiteur — en savoir plus">🔒</button>
-  <div class="guest-forum-cta" id="guest-forum-cta-panel" role="note" aria-label="Invitation à créer un compte">
-    <button type="button" class="guest-forum-cta-close" id="guest-forum-cta-close" aria-label="Fermer le message">&times;</button>
-    <p class="guest-forum-cta-text">
+
+   Deux variantes :
+   - cta_variant 'widget' (défaut, hub & sections) : pop-up flottant en bas à
+     droite, fermable ; un petit carré 🔒 reste visible pour le rouvrir. L'état
+     « fermé » est mémorisé en localStorage.
+   - cta_variant 'inline' (page topic) : message simple, sans boutons — suffit
+     amplement une fois placé en bas du fil de réponses (demande user). #}
+{% set cta_variant = cta_variant|default('widget') %}
+{% if cta_variant == 'inline' %}
+  <div class="guest-forum-cta-inline" role="note" aria-label="Invitation à créer un compte">
+    <p class="guest-forum-cta-inline-text">
       🔒 Vous consultez le forum en mode <strong>visiteur</strong> :
       seules la première page des sujets et les premières réponses sont visibles.
     </p>
-    <p class="guest-forum-cta-actions">
+    <p class="guest-forum-cta-inline-actions">
       <a class="btn btn-dark" href="{{ path('auth.register') }}">Créer un compte pour tout voir et répondre</a>
       ou <a href="{{ path('auth.login') }}">connectez-vous</a> si vous avez déjà un compte.
     </p>
   </div>
-</div>
-<script nonce="{{ app.request.attributes.get('csp_nonce') }}">
-(function () {
-  var KEY = 'ms_guest_forum_cta_closed';
-  var widget = document.getElementById('guest-forum-cta-widget');
-  var toggle = document.getElementById('guest-forum-cta-toggle');
-  var closeBtn = document.getElementById('guest-forum-cta-close');
-  if (!widget || !toggle || !closeBtn) return;
+{% else %}
+  <div class="guest-forum-cta-widget" id="guest-forum-cta-widget" data-open="true">
+    <button type="button" class="guest-forum-cta-toggle" id="guest-forum-cta-toggle"
+            aria-expanded="true" aria-controls="guest-forum-cta-panel"
+            title="Vous consultez le forum en mode visiteur — en savoir plus">🔒</button>
+    <div class="guest-forum-cta" id="guest-forum-cta-panel" role="note" aria-label="Invitation à créer un compte">
+      <button type="button" class="guest-forum-cta-close" id="guest-forum-cta-close" aria-label="Fermer le message">&times;</button>
+      <p class="guest-forum-cta-text">
+        🔒 Vous consultez le forum en mode <strong>visiteur</strong> :
+        seules la première page des sujets et les premières réponses sont visibles.
+      </p>
+      <p class="guest-forum-cta-actions">
+        <a class="btn btn-dark" href="{{ path('auth.register') }}">Créer un compte pour tout voir et répondre</a>
+        ou <a href="{{ path('auth.login') }}">connectez-vous</a> si vous avez déjà un compte.
+      </p>
+    </div>
+  </div>
+  <script nonce="{{ app.request.attributes.get('csp_nonce') }}">
+  (function () {
+    var KEY = 'ms_guest_forum_cta_closed';
+    var widget = document.getElementById('guest-forum-cta-widget');
+    var toggle = document.getElementById('guest-forum-cta-toggle');
+    var closeBtn = document.getElementById('guest-forum-cta-close');
+    if (!widget || !toggle || !closeBtn) return;
 
-  function setOpen(open, persist) {
-    widget.dataset.open = open ? 'true' : 'false';
-    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-    if (persist) {
-      try { localStorage.setItem(KEY, open ? '0' : '1'); } catch (e) { /* stockage indisponible */ }
+    function setOpen(open, persist) {
+      widget.dataset.open = open ? 'true' : 'false';
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (persist) {
+        try { localStorage.setItem(KEY, open ? '0' : '1'); } catch (e) { /* stockage indisponible */ }
+      }
     }
-  }
 
-  if (localStorage.getItem(KEY) === '1') setOpen(false, false);
+    if (localStorage.getItem(KEY) === '1') setOpen(false, false);
 
-  toggle.addEventListener('click', function () { setOpen(true, true); });
-  closeBtn.addEventListener('click', function () { setOpen(false, true); });
-})();
-</script>
+    toggle.addEventListener('click', function () { setOpen(true, true); });
+    closeBtn.addEventListener('click', function () { setOpen(false, true); });
+  })();
+  </script>
+{% endif %}

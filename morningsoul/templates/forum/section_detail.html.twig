@@ -3,6 +3,8 @@
 {% block stylesheets %}
   {{ parent() }}
   <link rel="stylesheet" href="{{ asset('css/section_detail.css') }}">
+  {# Refactor J : styles du widget CTA invité (.guest-forum-cta*) — sélecteurs spécifiques, aucun conflit. #}
+  <link rel="stylesheet" href="{{ asset('css/forum.css') }}">
 {% endblock %}
 
 {% block title %}{{ section.title }}{% endblock %}

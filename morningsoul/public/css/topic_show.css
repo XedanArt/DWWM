@@ -87,3 +87,51 @@
     font-size: 0.85rem;
   }
 }
+
+/* Refactor J — CTA invité en « message seul » sur la page topic.
+   Variante inline du partial forum/_guest_cta.html.twig : message simple en bas
+   du fil de réponses, sans bouton flottant ni croix (demande user).
+   Couleurs alignées sur le thème crème/miel du forum (cf. forum.css). */
+.guest-forum-cta-inline {
+  background-color: #fff8e7;
+  border: 1px solid #ffd7a1;
+  border-radius: 12px;
+  padding: 1.25rem 1.5rem;
+  color: #2c1c0f;
+  margin-top: 1.5rem;
+}
+
+.guest-forum-cta-inline-text {
+  margin: 0 0 0.75rem;
+  font-weight: 500;
+}
+
+.guest-forum-cta-inline-actions {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.guest-forum-cta-inline-actions .btn {
+  background-color: #181414;
+  color: #ffd7a1;
+  border: none;
+  border-radius: 6px;
+  padding: 0.6rem 1.2rem;
+  font-weight: 700;
+  text-decoration: none;
+  display: inline-block;
+  transition: background-color 0.3s ease;
+}
+
+.guest-forum-cta-inline-actions .btn:hover {
+  background-color: #612f2f;
+  color: #ffd7a1;
+}
+
+.guest-forum-cta-inline-actions a:not(.btn) {
+  color: #612f2f;
+  font-weight: 600;
+}

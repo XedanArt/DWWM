@@ -39,9 +39,17 @@ tout le monde, mais la pagination et l'écriture forment l'inscription ») :
 Mécanique du mur invité : garde **manuelle dans les contrôleurs** (`ForumController::index()`
 POST et `showSection()`, `TopicController::show()` pour `?page>1`) — pas de `#[IsGranted]` sur
 les routes de lecture. Les templates masquent la pagination ; le rappel « créer un compte »
-est rendu par le partial `_guest_cta.html.twig` — **widget flottant en bas à droite**
-(popup fermable + petit carré 🔒 permanent pour le rouvrir, état mémorisé en `localStorage` ;
-styles `.guest-forum-cta*` dans `public/css/forum.css`). Une seule instance par page.
+est rendu par le partial `_guest_cta.html.twig`, paramétré en deux variantes :
+- **`cta_variant: 'widget'`** (défaut — hub `/forum` et pages section) : **widget flottant en
+  bas à droite** (popup fermable × + petit carré 🔒 permanent pour le rouvrir, état mémorisé
+  en `localStorage` ; styles `.guest-forum-cta*` dans `public/css/forum.css`).
+- **`cta_variant: 'inline'`** (page topic `/forum/topic/{id}`) : **message simple** en bas du
+  fil de réponses, sans croix ni bouton flottant (demande user : « le message suffit amplement ») ;
+  styles `.guest-forum-cta-inline*` dans `public/css/topic_show.css` (la page topic ne charge
+  pas `forum.css`).
+
+Une seule instance par page. La page section (`section_detail.html.twig`) charge désormais
+`forum.css` pour afficher le widget flottant, comme le hub.
 
 ✅ **CSRF `post.create`** (Refactor J, item 36) : le form réponse de `topic.show` embarque un
 champ caché `_token` = `csrf_token('post_create_' ~ topic.id)` ; `TopicController::createPost()`
