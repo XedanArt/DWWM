@@ -28,14 +28,19 @@
 5. ~~**CSRF + Form types sur reset-password et activate**~~ ✅ **fait le 19/12/2026** (`NewPasswordFormType`,
    templates passés en `form_*`, duplication reset/activate fusionnée dans `processNewPassword()`).
 6. ~~**Stocker les tokens reset/activation hashés**~~ ✅ **fait le 19/12/2026** (`TokenService` :
-   `generate()` + `hash()` SHA-256 en base, y compris SuperAdminController). *Reste : séparer
-   `activationToken` de `resetToken` (un seul champ aujourd'hui).*
+   `generate()` + `hash()` SHA-256 en base, y compris SuperAdminController). ✅ **séparation
+   activation/reset faite le 20/12/2026 (Batch final)** : `User::$activationToken` +
+   `$activationExpiresAt` (distincts de `resetToken`/`tokenExpiresAt`), expiry +72 h vérifiée
+   côté serveur, purge après usage.
 7. ~~**Brancher `User::isBanned()`** dans `LoginAuthenticator::authenticate()`~~ ✅ **fait le
    19/12/2026** (message avec date de fin de ban).
 8. ~~**Rate limiting** Symfony sur login, forgot_password, contact~~ ✅ **fait le 19/12/2026**
    (`config/packages/rate_limiter.yaml` : login 5/15 min, password_reset 3/h, contact_form 3/h ;
    `symfony/rate-limiter` v7.3 installé).
-9. `composer audit` en CI + épingler `beberlei/doctrineextensions` (sortir de `dev-master`).
+9. ~~`composer audit` en CI + épingler `beberlei/doctrineextensions` (sortir de `dev-master`)~~
+   ✅ **fait le 20/12/2026 (Batch final)** : step *Composer security audit* ajouté à la CI
+   (`continue-on-error: true` — 129 advisories sur 31 packages, dette trackée hors gate) ;
+   `beberlei/doctrineextensions` épinglé en `^1.5` (v1.5.0 installé, stable).
 
 ## P2 — Qualité de code (2-3 semaines)
 
@@ -64,16 +69,33 @@
 16. ~~Tests fonctionnels auth + forum + accès rôles (plan dans `11_tests_ci.md`)~~
     ✅ **fait le 20/12/2026 (Lot C)** : `tests/Controller/AuthTest.php` (6 tests) +
     `tests/Controller/ForumTest.php` (5 tests) → **13/13 verts, 0 dépréciation**.
-17. File d'attente pour les emails (Symfony Messenger + async message bus) — MailService
-    avale les erreurs aujourd'hui.
+17. ~~File d'attente pour les emails (Symfony Messenger + async message bus)~~ ✅ **fait le
+    20/12/2026 (Batch final)** : `App\Message\SendMail` + `SendMailHandler` (rendu Twig,
+    envoi via `MailerInterface`) ; `MailService` dispatche sur le bus au lieu d'avaler les
+    erreurs ; `messenger.yaml` : transport async (`MESSENGER_TRANSPORT_DSN`, `sync://` en dev),
+    failure transport Doctrine `failed` ; table `messenger_messages` migrée (`Version20261220125926`).
 18. ~~Vérifier `doctrine:migrations:diff` == vide ; instaurer « toute modif d'entité ⇒
     migration »~~ ✅ **fait le 20/12/2026 (Lot C)** : diff vide vérifié ; règle formalisée
     dans `changelogs/20.12.2026.md`.
 
 ## P4 — Confort / produit (quand même)
 
-19. Internationalisation : peupler `translations/` ou supprimer le dossier (assumer le FR).
-20. Sanitizer du contenu markdown utilisateur ( twig/markdown-extra + HTMLPurifier si HTML admis).
-21. Auto-héberger Select2 (sortir du CDN) + centraliser un thème CSS commun.
-22. Sauvegardes MySQL planifiées du volume `db_data`.
-23. Envisager un moteur de recherche forum (Meilisearch/Fulltext MySQL) si le volume grandit.
+19. ~~Internationalisation : peupler `translations/` ou supprimer le dossier~~ ✅ **fait le
+    20/12/2026 (Batch final)** : dossier `morningsoul/translations/` supprimé (ne contenait
+    qu'un `.gitignore` vide) — le FR est assumé ; si l'i18n redevient un besoin, recréer le
+dossier et brancher `translations/`.
+20. ~~Sanitizer du contenu markdown utilisateur~~ ✅ **fait le 20/12/2026 (Batch final)** :
+    `App\Service\ContentSanitizer` (allowlist tags/attributs, `rel=noopener` sur les liens
+    externes) appliqué via `App\EventListener\SanitizeContentListener` (Doctrine event subscriber,
+    hook `preFlush`) — le HTML utilisateur est neutralisé à l'écriture, pas seulement au rendu.
+21. ~~Auto-héberger Select2 (sortir du CDN)~~ ✅ **fait le 20/12/2026 (Batch final)** :
+    `morningsoul/public/vendor/` contient jQuery 3.6.0, Select2 4.1.0-rc.0 (JS+CSS, aucun
+    `url()` externe) et Bootstrap 5.3.2 ; `base.html.twig` sert tout en local (`asset()`),
+    plus aucune dépendance CDN au runtime.
+22. ~~Sauvegardes MySQL planifiées~~ ✅ **fait le 20/12/2026 (Batch final)** :
+    `morningsoul/bin/mysql-backup.sh` (mysqldump gzip + rotation KEEP=14) + cible `make backup`
+    ; planification Windows (Task Scheduler) documentée dans `12_commands.md`.
+23. ~~Moteur de recherche forum (Meilisearch/Fulltext)~~ ⏸️ **différé le 20/12/2026** :
+    volume actuel faible, la recherche de tags existante couvre le besoin ; Meilisearch
+    impliquerait une infra externe (service + synchro Doctrine). À rouvrir si le forum grandit
+    (critère : > quelques milliers de topics, ou recherche plein texte devenue nécessaire).

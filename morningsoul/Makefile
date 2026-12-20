@@ -1,4 +1,4 @@
-.PHONY: seed promote demote
+.PHONY: seed promote demote backup
 
 # Commandes Docker
 DOCKER_PHP=docker exec -it symfony_php php
@@ -19,6 +19,11 @@ promote:
 # Rétrograder un compte (retrait de ROLE_SUPER_ADMIN)
 demote:
 	$(DOCKER_PHP) bin/console app:demote-super-admin $(SEED_EMAIL)
+
+# Sauvegarde de la base (mysqldump + gzip + rotation, voir bin/mysql-backup.sh)
+# Surcharge : DB_HOST, DB_USER, DB_PASSWORD, DB_NAME, KEEP=14 make backup
+backup:
+	@bash bin/mysql-backup.sh
 
 # Seed global (crée/met à jour le super-admin puis les contenus)
 seed: promote

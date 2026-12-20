@@ -22,6 +22,12 @@ services:
     App\:
         resource: '../src/'
 
+    # XSS stocké : le contenu des sujets est rendu en |raw ; ce listener
+    # passe chaque Topic par HTMLPurifier avant persistance.
+    App\EventListener\SanitizeContentListener:
+        tags:
+            - { name: doctrine.event_subscriber }
+
     App\EventListener\SecurityLoggerListener:
         arguments:
             $securityLogger: '@monolog.logger.security'

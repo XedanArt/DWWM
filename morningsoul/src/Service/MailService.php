@@ -2,60 +2,63 @@
 
 namespace App\Service;
 
-use Symfony\Component\Mailer\MailerInterface;
-use Symfony\Component\Mime\Email;
-use Twig\Environment;
+use App\Message\SendMail;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\Messenger\MessageBusInterface;
 
+/**
+ * Point d'entrée unique pour les e-mails transactionnels.
+ *
+ * Les envois sont encapsulés dans des messages SendMail transportés par
+ * Symfony Messenger : en développement le transport sync:// envoie
+ * immédiatement (comportement historique préservé), tandis qu'en
+ * production un transport doctrine:// permet une vraie file d'attente
+ * (voir config/packages/messenger.yaml et docs/).
+ *
+ * Les exceptions d'envoi sont journalisées mais pas propagées : une
+ * panne de messagerie ne doit jamais bloquer une inscription ou une
+ * réinitialisation de mot de passe.
+ */
 class MailService
 {
     public function __construct(
-        private MailerInterface $mailer,
-        private Environment $twig,
-        private LoggerInterface $logger // injecté via autowire
-    ) {}
+        private readonly MessageBusInterface $bus,
+        private readonly LoggerInterface $logger
+    ) {
+    }
 
-    public function sendAccountConfirmation(string $to, string $username): void
+    public function sendAccountConfirmation(string $to, string $username, ?string $activationLink = null): void
     {
-        try {
-            $html = $this->twig->render('emails/account_confirmation.html.twig', [
+        $this->dispatch(new SendMail(
+            to: $to,
+            subject: 'Bienvenue sur Morning Soul !',
+            template: 'emails/account_confirmation.html.twig',
+            context: [
                 'username' => $username,
-            ]);
-
-            $email = (new Email())
-                ->from('contact@morningsoul.fr')
-                ->to($to)
-                ->subject('Bienvenue sur Morning Soul !')
-                ->html($html);
-
-            $this->mailer->send($email);
-        } catch (\Throwable $e) {
-            $this->logger->error('Erreur envoi mail de confirmation', [
-                'to' => $to,
-                'username' => $username,
-                'exception' => $e->getMessage(),
-            ]);
-        }
+                'activationLink' => $activationLink,
+            ],
+        ), 'confirmation de compte');
     }
 
     public function sendPasswordReset(string $to, string $resetLink): void
     {
+        $this->dispatch(new SendMail(
+            to: $to,
+            subject: 'Réinitialisation de ton mot de passe',
+            template: 'emails/password_reset.html.twig',
+            context: [
+                'resetLink' => $resetLink,
+            ],
+        ), 'réinitialisation de mot de passe');
+    }
+
+    private function dispatch(SendMail $message, string $kind): void
+    {
         try {
-            $html = $this->twig->render('emails/password_reset.html.twig', [
-                'resetLink' => $resetLink,
-            ]);
-
-            $email = (new Email())
-                ->from('contact@morningsoul.fr')
-                ->to($to)
-                ->subject('Réinitialisation de ton mot de passe')
-                ->html($html);
-
-            $this->mailer->send($email);
+            $this->bus->dispatch($message);
         } catch (\Throwable $e) {
-            $this->logger->error('Erreur envoi mail de réinitialisation', [
-                'to' => $to,
-                'resetLink' => $resetLink,
+            $this->logger->error('Erreur envoi mail : ' . $kind, [
+                'to' => $message->to,
                 'exception' => $e->getMessage(),
             ]);
         }

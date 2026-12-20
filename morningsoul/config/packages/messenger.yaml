@@ -1,0 +1,17 @@
+framework:
+    messenger:
+        # Les messages en échec après tentatives sont dirigés vers la
+        # file « failed » (transport doctrine, voir ci-dessous).
+        failure_transport: failed
+
+        transports:
+            # Développement : sync:// — envoi immédiat, comportement
+            # historique préservé (aucune infrastructure requise).
+            # Production : doctrine://default?queue_name=mail&auto_setup=1
+            # — file d'attente en base, worker : bin/console messenger:consume async
+            # (DSN fourni par MESSENGER_TRANSPORT_DSN, voir .env).
+            async: '%env(MESSENGER_TRANSPORT_DSN)%'
+            failed: 'doctrine://default?queue_name=failed'
+
+        routing:
+            'App\Message\SendMail': async

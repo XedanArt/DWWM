@@ -100,6 +100,12 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(type: 'datetime', nullable: true)]
     private ?\DateTimeInterface $tokenExpiresAt = null;
 
+    #[ORM\Column(type: 'string', length: 64, nullable: true)]
+    private ?string $activationToken = null;
+
+    #[ORM\Column(type: 'datetime', nullable: true)]
+    private ?\DateTimeInterface $activationExpiresAt = null;
+
     public function __construct()
     {
         $this->topics = new ArrayCollection();
@@ -265,6 +271,28 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setTokenExpiresAt(?\DateTimeInterface $tokenExpiresAt): self
     {
         $this->tokenExpiresAt = $tokenExpiresAt;
+        return $this;
+    }
+
+    public function getActivationToken(): ?string
+    {
+        return $this->activationToken;
+    }
+
+    public function setActivationToken(?string $activationToken): self
+    {
+        $this->activationToken = $activationToken;
+        return $this;
+    }
+
+    public function getActivationExpiresAt(): ?\DateTimeInterface
+    {
+        return $this->activationExpiresAt;
+    }
+
+    public function setActivationExpiresAt(?\DateTimeInterface $activationExpiresAt): self
+    {
+        $this->activationExpiresAt = $activationExpiresAt;
         return $this;
     }
 }

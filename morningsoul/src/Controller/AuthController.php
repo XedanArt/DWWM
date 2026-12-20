@@ -73,10 +73,21 @@ class AuthController extends AbstractController
                 $user->setPassword($hashedPassword);
                 $user->setRoles(['ROLE_USER']);
 
+                // Token d'activation : seul le hash SHA-256 est stocké en
+                // base ; le token en clair n'existe que dans le lien envoyé
+                // par e-mail. Validité 72 h.
+                $rawActivationToken = $this->tokenService->generate();
+                $user->setActivationToken($this->tokenService->hash($rawActivationToken));
+                $user->setActivationExpiresAt(new \DateTime('+72 hours'));
+
                 $em->persist($user);
                 $em->flush();
 
-                $mailService->sendAccountConfirmation($user->getEmail(), $user->getUsername());
+                $activationLink = $this->generateUrl('auth.activate', [
+                    'token' => $rawActivationToken,
+                ], UrlGeneratorInterface::ABSOLUTE_URL);
+
+                $mailService->sendAccountConfirmation($user->getEmail(), $user->getUsername(), $activationLink);
 
                 $this->addFlash('success', 'Inscription réussie');
                 return $this->redirectToRoute('auth.login');
@@ -164,7 +175,9 @@ class AuthController extends AbstractController
             'auth/reset_password.html.twig',
             'auth.forgot_password',
             'auth.login',
-            'Ton mot de passe a été mis à jour.'
+            'Ton mot de passe a été mis à jour.',
+            'resetToken',
+            'tokenExpiresAt'
         );
     }
 
@@ -195,7 +208,9 @@ class AuthController extends AbstractController
             'auth/activate.html.twig',
             'auth.login',
             'auth.login',
-            'Votre compte est activé. Vous pouvez maintenant vous connecter.'
+            'Votre compte est activé. Vous pouvez maintenant vous connecter.',
+            'activationToken',
+            'activationExpiresAt'
         );
     }
 
@@ -206,6 +221,10 @@ class AuthController extends AbstractController
      *
      * Le formulaire NewPasswordFormType apporte la protection CSRF et la
      * comparaison motif/confirmation (RepeatedType).
+     *
+     * @param string $tokenField   Propriété User contenant le hash du token
+     *                             ('resetToken' ou 'activationToken')
+     * @param string $expiresField Propriété User contenant l'expiration
      */
     private function processNewPassword(
         string $token,
@@ -215,7 +234,9 @@ class AuthController extends AbstractController
         string $template,
         string $invalidRedirectTo,
         string $successRedirectTo,
-        string $successMessage
+        string $successMessage,
+        string $tokenField,
+        string $expiresField
     ): Response {
         if ($this->getUser()) {
             return $this->render('auth/already_logged_in.html.twig');
@@ -223,10 +244,12 @@ class AuthController extends AbstractController
 
         // Le token reçu dans l'URL est comparé à son hash stocké en base
         $user = $em->getRepository(User::class)->findOneBy([
-            'resetToken' => $this->tokenService->hash($token),
+            $tokenField => $this->tokenService->hash($token),
         ]);
 
-        if (!$user || $user->getTokenExpiresAt() < new \DateTime()) {
+        $expires = $user?->{'get'.ucfirst($expiresField)}();
+
+        if (!$user || $expires === null || $expires < new \DateTime()) {
             $this->addFlash('error', 'Lien invalide ou expiré.');
             return $this->redirectToRoute($invalidRedirectTo);
         }
@@ -241,8 +264,8 @@ class AuthController extends AbstractController
             $newPassword = $form->get('newPassword')->getData();
 
             $user->setPassword($passwordHasher->hashPassword($user, $newPassword));
-            $user->setResetToken(null);
-            $user->setTokenExpiresAt(null);
+            $user->{'set'.ucfirst($tokenField)}(null);
+            $user->{'set'.ucfirst($expiresField)}(null);
 
             $em->flush();
 

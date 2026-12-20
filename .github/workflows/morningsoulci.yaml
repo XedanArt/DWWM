@@ -65,6 +65,12 @@ jobs:
     - name: Install dependencies
       run: composer install --no-interaction --prefer-dist --optimize-autoloader --no-scripts
 
+    # Non-bloquant : dette d'advisories connue (voir docs/14_improvements.md).
+    # Repasser en continue-on-error: false une fois la dette résorbée.
+    - name: Composer security audit
+      continue-on-error: true
+      run: composer audit
+
     - name: Clear Symfony cache manually
       run: php bin/console cache:clear --env=test || echo "Cache clear failed, continuing"
 

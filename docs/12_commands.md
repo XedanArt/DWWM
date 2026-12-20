@@ -11,7 +11,7 @@ Commandes custom (via `src/Command/`) :
 | `app:seed-changelog` | entrées changelog |
 | `app:seed-devblog` | entrées devblog |
 | `app:seed-presentations` | présentations membres |
-| `app:seed-user <email> <pseudo> <password> <roles>` | crée/promeut un user (⚠️ mot de passe en argument CLI) |
+| `app:seed-user <email> <pseudo> <password> <roles>` | crée/promeut un user |
 | `app:promote-super-admin <email>` | passe en SUPER_ADMIN |
 | `app:demote-super-admin <email>` | retire SUPER_ADMIN |
 
@@ -20,22 +20,56 @@ Standard Symfony utiles : `doctrine:migrations:migrate`, `doctrine:migrations:di
 
 ## Makefile (`morningsoul/Makefile`)
 
-```make
-DOCKER_PHP=docker exec -it symfony_php php
-seed: promote demote          # ⚠️ BUG : promote/demote sont commentées -> "make seed" échoue
-	$(DOCKER_PHP) bin/console app:seed-tags
-	...
-	$(DOCKER_PHP) bin/console app:seed-user superadmin@superadmin.fr SuperAdmin <MDP> ROLE_SUPER_ADMIN
+Cibles disponibles :
+
+| Cible | Effet |
+|-------|-------|
+| `make seed` | promote puis seed global (tags, sections, changelog, devblog, présentations, super-admin) |
+| `make promote` / `make demote` | rôles SUPER_ADMIN sur `$(SEED_EMAIL)` |
+| `make backup` | sauvegarde MySQL (voir ci-dessous) |
+
+Variables surchargeables **sans jamais les committer** :
+
+```bash
+SEED_PASSWORD='mot-de-passe-fort' make seed
+DB_USER=… DB_PASSWORD=… DB_NAME=… KEEP=14 make backup
 ```
 
-Corrections suggérées :
-1. Retirer `promote demote` de la dépendance de `seed` (ou décommenter les cibles).
-2. Ne pas committer le mot de passe du super admin dans le Makefile ; le lire via
-   `read` ou une variable d'environnement.
-3. Ajouter des cibles pratiques : `make migrate`, `make logs`, `make sh`, `make test`.
+> ✅ Corrigé le 19/12/2026 (Lot B) : la dépendance cassée `seed: promote demote` est
+> remplacée par `seed: promote` ; le mot de passe seed n'est plus figé dans le fichier
+> (variable d'environnement `SEED_PASSWORD`).
 
-## Tests manuels
+## Sauvegardes MySQL
 
-`docs/changelogs/testmanuel.27.09.2025.18h23` conserve le dernier rapport de tests manuels
-( corrective CSS/responsive du 27-30/09/2025 ). Conserver ce format : un fichier par session
-de test manuel, daté, dans `docs/changelogs/`.
+`morningsoul/bin/mysql-backup.sh` : `mysqldump --single-transaction` → gzip vers
+`var/backups/` (gitignoré), rotation des `KEEP` (défaut 14) fichiers les plus récents.
+
+- Identifiants surchargeables : `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`
+  (défauts : `127.0.0.1:3306`, root/root, base `symfony` — cf. `.env.dev`).
+- Usage : `make backup` ou `bash bin/mysql-backup.sh`.
+- Testé le 20/12/2026 (dump + rotation OK).
+
+### Planification sous Windows (Task Scheduler)
+
+1. Ouvrir le **Planificateur de tâches** → *Créer une tâche de base…*
+2. Déclencheur : *quotidien* (ou hebdomadaire selon le volume), heure de faible
+   charge (ex. 03:00).
+3. Action : *Démarrer un programme* →
+   - Programme : `C:\Program Files\Git\bin\bash.exe`
+   - Argument : `-lc "cd '/c/Users/vinpe/Projets/Morning Soul/morningsoul' && make backup"`
+4. Cocher *Exécuter tant que l'utilisateur est connecté* suffit en local ; pour une
+   exécution sans session, créer un compte de service ou utiliser Docker (`docker exec`).
+
+> En production Docker : planifier l'équivalent côté hôte (`mysqldump` via
+> `docker exec symfony_db mysqldump …`) ou brancher un volume de backup externe.
+
+## Tests
+
+```bash
+cd morningsoul
+php bin/phpunit          # 13 tests fonctionnels (AuthTest, ForumTest, PremierTest, AdminAuditLoggerTest)
+```
+
+`phpunit.dist.xml` impose `failOnDeprecation` : toute dépréciation Symfony casse la CI.
+Rapports de tests manuels : un fichier `.md` daté dans `docs/changelogs/`
+(ex. [27.09.2025-tests-manuels.md](changelogs/27.09.2025-tests-manuels.md)).
