@@ -133,8 +133,9 @@
         </form>
       </div>
     {% else %}
-      {# Refactor J : réponse conventionnel aux invités — mur d'inscription. #}
-      {% include 'forum/_guest_cta.html.twig' %}
+      {# Refactor J : les invités ne voient pas le formulaire de réponse.
+         Le rappel « créer un compte » est déjà affiché une seule fois
+         par la page via le widget flottant (inclus plus haut). #}
     {% endif %}
   </div>
 </div>

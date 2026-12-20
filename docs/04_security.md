@@ -38,8 +38,10 @@ tout le monde, mais la pagination et l'écriture forment l'inscription ») :
 
 Mécanique du mur invité : garde **manuelle dans les contrôleurs** (`ForumController::index()`
 POST et `showSection()`, `TopicController::show()` pour `?page>1`) — pas de `#[IsGranted]` sur
-les routes de lecture. Les templates masquent la pagination et affichent le partial
-`_guest_cta.html.twig` (styles `.guest-forum-cta*` dans `public/css/forum.css`).
+les routes de lecture. Les templates masquent la pagination ; le rappel « créer un compte »
+est rendu par le partial `_guest_cta.html.twig` — **widget flottant en bas à droite**
+(popup fermable + petit carré 🔒 permanent pour le rouvrir, état mémorisé en `localStorage` ;
+styles `.guest-forum-cta*` dans `public/css/forum.css`). Une seule instance par page.
 
 ✅ **CSRF `post.create`** (Refactor J, item 36) : le form réponse de `topic.show` embarque un
 champ caché `_token` = `csrf_token('post_create_' ~ topic.id)` ; `TopicController::createPost()`
