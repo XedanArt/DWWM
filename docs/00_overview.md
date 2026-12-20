@@ -29,14 +29,15 @@ annonces).
 
 ## Fonctionnalités prévues / idées
 
-- Tests fonctionnels (le couverture actuelle est quasi nulle — voir `13_project_health.md`)
-- Vraie internationalisation (dossier `translations/` vide, chaînes FR codées en dur)
-- File d'attente pour les emails (envoi synchrone, erreurs avalées)
-- Rate limiting sur login / reset / contact
+- ~~Tests fonctionnels~~ ✅ en place (27 tests, voir `11_tests_ci.md`)
+- ~~File d'attente pour les emails~~ ✅ Messenger async (20/12/2026)
+- ~~Rate limiting login / reset / contact~~ ✅ (20/12/2026)
+- Vraie internationalisation (FR assumé, `translations/` supprimé — à rouvrir si besoin)
+- CSP stricte avec nonces ; Meilisearch si le forum grandit (voir `14_improvements.md`)
 
 ## État général
 
-Projet **fonctionnel et structuré** (entités validées, Form types, repositories, CI GitHub Actions,
-Docker), mais avec des **points de vigilance majeurs** : absence de dépôt Git, secrets en clair,
-duplication de code dans l'authentification, quasi-aucun test. Détail complet dans
-[`13_project_health.md`](13_project_health.md) et [`14_improvements.md`](14_improvements.md).
+Projet **fonctionnel, structuré et nettement renforcé** après les lots A→G du 19–20/12/2026 :
+dépôt git, tokens hashés, CSRF partout, rate limiting, 27 tests verts, emails async, zéro CDN
+runtime, index BDD, en-têtes sécurité. Reste : révocation de la clé SendGrid (action user) et
+les lots futurs de `14_improvements.md`. Détail dans [`13_project_health.md`](13_project_health.md).

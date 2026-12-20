@@ -1,16 +1,25 @@
 # Tests & CI
 
-## État des tests
+## État des tests — ✅ 27 tests / 84 assertions, 0 erreur, 0 dépréciation (20/12/2026)
 
-| Fichier | Nature |
-|---------|--------|
-| `tests/PremierTest.php` | test squelette (probablement génér par maker) |
-| `tests/Service/Logging/AdminAuditLoggerTest.php` | test unitaire réel |
-| `tests/bootstrap.php` | bootstrap PHPUnit |
+| Fichier | Nature | Couverture |
+|---------|--------|------------|
+| `tests/Controller/AuthTest.php` | fonctionnel (WebTestCase) | login anon/réservé, login réussi/échoué, rate limiting, inscription, mot de passe faible |
+| `tests/Controller/ForumTest.php` | fonctionnel | `/forum` protégé, section publique + pagination, 404, création topic/post, **recherche `?q=`** |
+| `tests/Controller/AccountActivationTest.php` | fonctionnel | token d'activation hashé + expiry, usage unique, token expiré/inconnu rejeté |
+| `tests/Controller/ContactTest.php` | fonctionnel | soumission /contact/support (3 tests) |
+| `tests/Controller/ForgotPasswordTest.php` | fonctionnel | formulaire, token valide/invalide/expiré, anti-fuite d'information (5 tests) |
+| `tests/Controller/HealthTest.php` | fonctionnel | `/health` → JSON 200 |
+| `tests/Service/Logging/AdminAuditLoggerTest.php` | unitaire | audit log |
+| `tests/PremierTest.php` | squelette maker | — |
+| `tests/bootstrap.php` | bootstrap PHPUnit | — |
 
-**Couverture quasi nulle** : aucune test fonctionnel (WebTestCase), aucun test des
-controllers critiques (auth, forum), aucune test de formulaire. C'est le principal risque
-de régression du projet.
+Règles apprises (comportements RÉELS du code, ne pas « corriger » le code pour coller au test) :
+- Message d'erreur email échappé par Twig (`&#039;`) → assertion sur la valeur rejouée.
+- Token invalide/expiré → redirect vers `/auth/forgot_password` ; flash visible à la requête
+  suivante → assertion sur le nom de champ du formulaire rejoué.
+- Rate limiter : reset dans `tearDown()` via le conteneur (`limiter.X`, clés `127.0.0.1` +
+  `unknown`) ; ne pas toucher aux attributs `#[Target('xxx.limiter')]`.
 
 ## Configuration PHPUnit
 
@@ -26,15 +35,11 @@ Déclenchée sur push/PR vers `main` :
 - `php bin/phpunit --testdox`
 - Lint Twig/YAML
 
-⚠️ La CI pointe vers un dépôt GitHub… mais **le projet local n'est pas un dépôt git** :
-le workflow ne tourne donc jamais depuis ce poste. À recoupler (voir `13_project_health.md`).
+✅ Le projet local est désormais un dépôt git (19/12/2026) → la CI se réactivera au push.
 
-## Plan de test recommandé (par ordre de valeur)
+## Prochains tests à écrire (par ordre de valeur)
 
-1. **Fonctionnels auth** : inscription -> activation email (Mailer fake Symfony), login,
-   reset password (token expiré, token invalide), activate.
-2. **Fonctionnels forum** : créer topic/post, quarantaine admin, suppression, pagination,
-   recherche tags, favoris (catche le bug `favoritedBy` suspecté — voir `05_database.md`).
-3. **Accès** : un USER ne peut pas atteindre `/dashboard` ; un ADMIN `/super-admin` non.
-4. **Unitaires** : `User::isBanned()`, getDisplayUsername, slugify, audit loggers.
-5. Garder la règle « fail on deprecation » de la CI.
+1. **Accès rôles** : un USER ne peut pas atteindre `/dashboard` ; un ADMIN `/super-admin` non.
+2. **Forum avancé** : quarantaine admin, suppression topic, favoris, recherche par tags.
+3. **Unitaires** : `User::isBanned()`, getDisplayUsername, slugify, ContentSanitizer.
+4. Garder la règle « fail on deprecation » de la CI.

@@ -99,3 +99,32 @@ dossier et brancher `translations/`.
     volume actuel faible, la recherche de tags existante couvre le besoin ; Meilisearch
     impliquerait une infra externe (service + synchro Doctrine). À rouvrir si le forum grandit
     (critère : > quelques milliers de topics, ou recherche plein texte devenue nécessaire).
+
+## Lots D→G — séance du 20/12/2026 (suite) — ✅ tous faits
+
+24. ~~Traçabilité des demandes de contact~~ ✅ **fait** : l'entité `Contact` gagne `createdAt`
+    (+ table explicite `contact`) ; `HomepageController::support` persiste systématiquement la
+    demande **avant** l'envoi email ; migration `Version20261220160000` appliquée sur dev+test
+    (`migrations:diff` vide des deux côtés).
+25. ~~Hygiène des tokens~~ ✅ **fait** : commande `app:tokens:purge` (purge des tokens
+    reset/activation expirés) — à planifier en prod (cron/Task Scheduler).
+26. ~~En-têtes de sécurité HTTP~~ ✅ **fait** : `SecurityHeadersListener` (nosniff, frame
+    SAMEORIGIN, Referrer-Policy, Permissions-Policy). ⏳ CSP nonces = lot futur.
+27. ~~Recherche dans une section du forum~~ ✅ **fait** : filtre `?q=` (LOWER LIKE) côté
+    `ForumController::showSection` + formulaire GET dans la vue + CSS dédié ; test couvert.
+28. ~~Point de surveillance~~ ✅ **fait** : `/health` → JSON `{status, database, timestamp}`
+    (`HealthController`), testé.
+29. ~~Tests contact / forgot password / health~~ ✅ **fait** : `ContactTest` (3),
+    `ForgotPasswordTest` (5), `HealthTest` (1), test recherche forum → **27 tests / 84
+    assertions, verts**.
+30. ~~Modèle d'environnement de test~~ ✅ **fait** : `morningsoul/.env.test.example`
+    versionné (`!.env.test.example` dans `.gitignore`).
+
+## Lots futurs (proposition — à valider)
+
+31. **CSP stricte avec nonces** (Bootstrap/jQuery auto-hébergés facilitent la tâche).
+32. **Tests d'accès rôles** : USER vs /dashboard, ADMIN vs /super-admin.
+33. **i18n** si multilingue redevient un besoin (recréer `translations/`).
+34. **Meilisearch** si le forum grandit (critère dans l'item 23).
+35. **Révocation clé SendGrid** + injection des secrets prod par variables d'environnement
+    (action user côté SendGrid).

@@ -4,10 +4,11 @@
 
 | Contrôleur | Lignes | Rôle | Qualité |
 |------------|--------|------|---------|
-| `AuthController` | ~230 | login, register, forgot/reset password, activate, logout | ⚠️ duplication reset/activate, validation inline, pas de CSRF sur reset/activate |
-| `DashboardController` | ~262 | hub admin (index, logs, contact_user, delete_entries) | ⚠️ plus gros fichier, à scinder |
+| `AuthController` | ~230 | login, register, forgot/reset password, activate, logout | ✅ reset/activate fusionnés (`processNewPassword()`), Form types + CSRF, tokens hashés |
+| `Dashboard/{Moderation,Entries,Logs}Controller` | ~90 chacun | hub admin scindé par sous-domaine (Lot C) | ✅ DashboardController monolithique scindé le 20/12/2026 |
+| `HealthController` | ~30 | `/health` → JSON `{status, database, timestamp}` | ✅ ajouté le 20/12/2026 (surveillance) |
 | `TopicController` | ~221 | liste/affichage/création topics, quarantaine, suppression | correct |
-| `ForumController` | ~146 | index sections, rules, new topic | correct |
+| `ForumController` | ~170 | index sections, rules, new topic, **recherche `?q=`** (LOWER LIKE) | ✅ filtre de recherche de section ajouté le 20/12/2026 |
 | `SuperAdminController` | ~140 | création/révocation admins | OK |
 | `PostController` | — | création/réponse posts | OK |
 | `TagController` | — | recherche par tags | OK |
@@ -25,18 +26,17 @@
 
 ## Problèmes transverses constatés
 
-1. **Duplication `resetPassword()` / `activateAccount()`** : recherche de token, contrôle
-   d'expiration, regex mot de passe, hashage — bloc copié-collé. Extraire un
-   `TokenService` + un `PasswordPolicy` (validator contrainte dédiée plutôt que regex en dur).
-2. **Validation inline** : reset/activate lisent le corps POST brut. Passer par des Form types
-   (cohérent avec le reste du projet).
-3. **Messages d'erreur FR codés en dur** dans les contrôleurs ; `translations/` est vide.
-   Soit on assume le FR et on supprime le dossier, soit on externalise les chaînes.
-4. **Logique métier dans les contrôleurs** (throttling, tokens) — voir `04_security.md`.
-5. **`getPostCount()`** dans `Topic` charge toute la collection : utiliser un comptage repository
-   (`COUNT`) ou une colonne dénormalisée `postCount` maintenue par event.
+1. ~~Duplication `resetPassword()` / `activateAccount()`~~ ✅ **fait** : `TokenService` +
+   `PasswordPolicy`, `processNewPassword()` factorisé.
+2. ~~Validation inline~~ ✅ **fait** : Form types partout (`NewPasswordFormType`).
+3. **Messages d'erreur FR codés en dur** dans les contrôleurs ; `translations/` supprimé.
+   Soit on assume le FR (statut quo), soit on externalise les chaînes si l'i18n redevient un besoin.
+4. ~~Logique métier dans les contrôleurs (throttling, tokens)~~ ✅ **fait** : TokenService,
+   rate limiter, PasswordPolicy — voir `04_security.md`.
+5. ~~`getPostCount()` charge toute la collection~~ ✅ **fait** : `PostRepository::countPostsByTopics()`
+   (COUNT groupé) + attribut transitoire `Topic::$postCount`.
 6. **Redirections post-login dupliquées** : superAdmin et admin tombent tous deux sur `dashboard`
-   — simplifier le conditionnel.
+   — simplifier le conditionnel (lot futur, cosmétique).
 
 ## Routes à protéger/vérifier
 

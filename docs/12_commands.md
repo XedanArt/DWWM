@@ -14,6 +14,7 @@ Commandes custom (via `src/Command/`) :
 | `app:seed-user <email> <pseudo> <password> <roles>` | crée/promeut un user |
 | `app:promote-super-admin <email>` | passe en SUPER_ADMIN |
 | `app:demote-super-admin <email>` | retire SUPER_ADMIN |
+| `app:tokens:purge` | purge les tokens reset/activation **expirés** (propre BDD, sécurité) — à planifier en prod |
 
 Standard Symfony utiles : `doctrine:migrations:migrate`, `doctrine:migrations:diff`,
 `doctrine:fixtures:load` (dev), `cache:clear`, `asset:install`.
@@ -67,7 +68,7 @@ DB_USER=… DB_PASSWORD=… DB_NAME=… KEEP=14 make backup
 
 ```bash
 cd morningsoul
-php bin/phpunit          # 13 tests fonctionnels (AuthTest, ForumTest, PremierTest, AdminAuditLoggerTest)
+php bin/phpunit          # 27 tests / 84 assertions (voir 11_tests_ci.md)
 ```
 
 `phpunit.dist.xml` impose `failOnDeprecation` : toute dépréciation Symfony casse la CI.

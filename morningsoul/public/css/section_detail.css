@@ -27,3 +27,7 @@
   background-color: #FFD7A1;
   color: rgb(24, 20, 20);
 }
+.forum-search-form{display:flex;gap:.5rem;justify-content:center;margin-top:1rem}
+.forum-search-form input[type=search]{padding:.4rem .7rem;border-radius:5px;border:1px solid #ffd7a1;background-color:#fff8e7;color:#181414;font-size:1rem;min-width:260px}
+.forum-search-form button{padding:.4rem .9rem;border-radius:5px;border:1px solid #ffd7a1;background-color:#ffd7a1;color:#181414;font-weight:600;cursor:pointer}
+.forum-search-form button:hover{opacity:.85}

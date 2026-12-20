@@ -1,4 +1,4 @@
-# État du projet (analyse du 19/12/2026)
+# État du projet (analyse du 19/12/2026 — mis à jour le 20/12/2026 après lots A→G)
 
 ## Synthèse
 
@@ -12,15 +12,15 @@ montre un travail de formation DWWM abouti sur un vrai produit. Il est tout à f
 
 | Domaine | État | Commentaire |
 |---------|------|-------------|
-| Versioning | 🔴 critique | **Aucun dépôt git** (`.git` absent). Le `.gitignore` existe → un repo a sans doute existé ailleurs (changelog 30/09 : « récupération de la version prod OVH sur la branche dédiée »). Historique potentiellement perdu si le disque lâche. |
-| Secrets | 🔴 critique | Clé SendGrid + APP_SECRET prod en clair dans `.env.dev`, `.env.docker`, `.env.prod` et `docker-compose.yaml`. |
-| Sécurité applicative | 🟠 à renforcer | Tokens reset en clair, pas de CSRF sur reset/activate, `isBanned()` ne semble pas branché sur le login, throttling artisanal. |
-| Architecture | 🟢 bon | Découpage controller/entity/repository/form clair ; logique métier parfois dans les contrôleurs (Auth, Dashboard). |
-| Base de données | 🟡 correct | 2 migrations pour 10 entités (vérifier le diff) ; pas d'index custom ; bug suspecté `findFavoritesByUser` (`favoritedBy`). |
-| Tests | 🔴 quasi nul | 1 test unitaire réel + 1 squelette ; CI prête mais inerte (pas de repo). |
-| Front | 🟡 correct | Bootstrap local + Select2 CDN, CSS par page ; pas de bundler (acceptable) ; cache Twig à nettoyer. |
-| Docs | 🟢 amélioré par ce dossier | README initial = « DWWM Formation » ; désormais `docs/` centralisé. |
-| Detritus | 🟠 | composer.json/lock/vendor + .env en double à la racine ; `templates/var/cache` ; `arborescence.txt` non-UTF8 ; dossier `changelog & tests` → fusionné dans `docs/changelogs/`. |
+| Versioning | 🟢 résolu | ✅ Dépôt git local (19/12), push vers `origin/ms-overhaul`. |
+| Secrets | 🟠 en attente user | ✅ retirés des fichiers versionnés + docker-compose ; ⚠️ **révoquer la clé SendGrid** (fuite dans l'ancien dépôt distant) et injecter `APP_SECRET` prod par vars d'env. |
+| Sécurité applicative | 🟢 renforcé | ✅ tokens hashés, CSRF/formulaires auth, rate limiting, ban branché, en-têtes sécurité (`SecurityHeadersListener`), `app:tokens:purge`. ⏳ CSP nonces = lot futur. |
+| Architecture | 🟢 bon | ✅ DashboardController scindé ; logique d'Auth extraite (TokenService, PasswordPolicy). |
+| Base de données | 🟢 amélioré | ✅ index forum (`idx_topic_section_created`, `idx_post_created`), N+1 éliminés, `migrations:diff` vide, règle « entité ⇒ migration » formalisée. |
+| Tests | 🟢 en croissance | ✅ **27 tests / 84 assertions verts** (auth, forum, activation, contact, forgot password, health) ; CI recâblée. |
+| Front | 🟡 correct | ✅ zéro CDN runtime (vendor local) ; pas de bundler (acceptable). |
+| Docs | 🟢 centralisé | ✅ `docs/` 00→14 + `docs/changelogs/` (format HubStore). |
+| Detritus | 🟢 nettoyé | ✅ doublons racine supprimés, 1111 fichiers de cache dé-indexés, `translations/` vide supprimé. |
 
 ## Ce qui est bien (à préserver)
 
@@ -32,10 +32,12 @@ montre un travail de formation DWWM abouti sur un vrai produit. Il est tout à f
 - SEO maîtrisé (sitemap manuel, robots.txt, structured data).
 - Changelog manuel daté → désormais centralisé dans `docs/changelogs/`.
 
-## Risques si rien ne change
+## Risques résiduels
 
-1. Perte totale du code (pas de backup versionné).
-2. Clé SendGrid compromises → envois frauduleux, facturation, blacklist du domaine.
-3. Régressions silencieuses à chaque évolution (aucun filet de tests).
-4. dette de migrations : à force de modifier les entités sans `migrate`, le diff final devient
-   douloureux.
+1. ~~Perte totale du code~~ → mitigé par le dépôt git + push GitHub (à pousser).
+2. **Clé SendGrid compromise** → envois frauduleux, facturation, blacklist du domaine :
+   **révocation côté SendGrid = action user restante n°1**.
+3. ~~Régressions silencieuses~~ → 27 tests fonctionnels + règle « fail on deprecation ».
+4. ~~Dette de migrations~~ → règle formalisée (diff vide vérifié à chaque entité).
+5. dette Composer : 129 advisories (`composer audit` en CI, `continue-on-error`) — à creuser
+   périodiquement.

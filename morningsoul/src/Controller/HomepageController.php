@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use DateTime;
+use App\Entity\Contact;
 use App\Form\ContactType;
 use App\Repository\PresentationRepository;
 use Symfony\Component\HttpFoundation\Request;
@@ -16,6 +17,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Doctrine\ORM\EntityManagerInterface;
 
 
 class HomepageController extends AbstractController 
@@ -71,6 +73,7 @@ class HomepageController extends AbstractController
     public function support(
         Request $request,
         MailerInterface $mailer,
+        EntityManagerInterface $entityManager,
         // Rate limiting par IP : limite le spam du formulaire de contact
         #[Target('contact_form.limiter')] RateLimiterFactoryInterface $contactLimiter,
         // Canal personnalisé de logs, monolog.yaml
@@ -99,6 +102,16 @@ class HomepageController extends AbstractController
             /** @var array $data */
             // Récupération des données
             $data = $form->getData();
+
+            // Traçabilité : on persiste systématiquement le message, même si
+            // l'envoi SMTP échoue ensuite (décision documentée dans docs/04_security.md).
+            $contact = (new Contact())
+                ->setNom($data['nom'])
+                ->setEmail($data['email'])
+                ->setMessage($data['message'])
+                ->setCreatedAt(new \DateTimeImmutable());
+            $entityManager->persist($contact);
+            $entityManager->flush();
 
             // Construction de l'email Brevo
             $email = (new Email())

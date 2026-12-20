@@ -121,11 +121,19 @@ class ForumController extends AbstractController
             throw $this->createNotFoundException("Section introuvable !");
         }
 
-        $query = $topicRepo->createQueryBuilder('t')
+        $queryBuilder = $topicRepo->createQueryBuilder('t')
             ->where('t.section = :section')
-            ->setParameter('section', $section)
-            ->orderBy('t.createdAt', 'DESC')
-            ->getQuery();
+            ->setParameter('section', $section);
+
+        // Filtre de recherche simple par titre (?q=...).
+        $search = trim((string) $request->query->get('q', ''));
+        if ($search !== '') {
+            $queryBuilder
+                ->andWhere('LOWER(t.title) LIKE :q')
+                ->setParameter('q', '%'.mb_strtolower($search).'%');
+        }
+
+        $query = $queryBuilder->orderBy('t.createdAt', 'DESC')->getQuery();
 
         $pagination = $paginator->paginate(
             $query,
@@ -144,6 +152,7 @@ class ForumController extends AbstractController
             'section'    => $section,
             'topics'     => $pagination,
             'topicCount' => $pagination->getTotalItemCount(),
+            'q'          => $search,
         ]);
     }
 

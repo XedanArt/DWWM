@@ -58,6 +58,31 @@ class ForumTest extends WebTestCase
         $this->assertStringContainsString('2 réponses', $client->getResponse()->getContent());
     }
 
+    public function testSectionSearchFiltersTopicsByTitle(): void
+    {
+        $client = static::createClient();
+        $author = $this->createUser();
+        $client->loginUser($author);
+
+        $section = $this->createSection();
+        $this->createTopicWithTitle($section, $author, 'Sujet alpha unique');
+        $this->createTopicWithTitle($section, $author, 'Sujet beta distinct');
+
+        // Recherche insensible à la casse (?q=...).
+        $client->request('GET', '/forum/section/' . $section->getSlug(), ['q' => 'ALPHA']);
+
+        $this->assertResponseIsSuccessful();
+        $content = $client->getResponse()->getContent();
+        $this->assertStringContainsString('Sujet alpha unique', $content);
+        $this->assertStringNotContainsString('Sujet beta distinct', $content);
+
+        // Sans filtre, les deux topics sont visibles.
+        $client->request('GET', '/forum/section/' . $section->getSlug());
+        $content = $client->getResponse()->getContent();
+        $this->assertStringContainsString('Sujet alpha unique', $content);
+        $this->assertStringContainsString('Sujet beta distinct', $content);
+    }
+
     public function testUnknownSectionReturns404(): void
     {
         $client = static::createClient();
@@ -113,8 +138,13 @@ class ForumTest extends WebTestCase
 
     private function createTopic(ForumSection $section, User $author): Topic
     {
+        return $this->createTopicWithTitle($section, $author, 'Sujet de test');
+    }
+
+    private function createTopicWithTitle(ForumSection $section, User $author, string $title): Topic
+    {
         $topic = new Topic();
-        $topic->setTitle('Sujet de test');
+        $topic->setTitle($title);
         $topic->setContent('Contenu du sujet de test.');
         $topic->setAuthor($author);
         $topic->setSection($section);

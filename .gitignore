@@ -1,6 +1,7 @@
 # Fichiers sensibles (jamais versionnés)
 .env*
 !.env.example
+!.env.test.example
 .env.local
 .env.test
 .env.prod

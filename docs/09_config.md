@@ -8,8 +8,9 @@
 | `.env.dev` | MySQL `db:3306` symfony/symfony, SendGrid placeholder | ⚠️ contient la clé SendGrid réelle |
 | `.env.docker` | identique à `.env.prod` | ⚠️ APP_SECRET prod + clé SendGrid en clair |
 | `.env.prod` | prod | ⚠️ APP_SECRET + clé SendGrid en clair |
-| `.env.test` | MySQL local 127.0.0.1, DB test, secret faible | OK |
-| Racine `Morning Soul/.env.dev`, `.env.docker` | doublons | ⚠️ à supprimer |
+| `.env.test` | MySQL local 127.0.0.1, DB test, secret faible | OK (gitignoré) |
+| `morningsoul/.env.test.example` | modèle générique de l'env de test (base `morningsoul_test`, `MAILER_DSN=null://null`, `MESSENGER sync://`) | ✅ créé le 20/12/2026, versionné (`!.env.test.example` dans `.gitignore`) |
+| ~~Racine `Morning Soul/.env.dev`, `.env.docker`~~ | doublons | ✅ supprimés le 19/12/2026 (Lot B) |
 
 **Règle d'or** : aucun secret dans les fichiers versionnés. Utiliser `config/services_prod.yaml`
 ou des variables d'environnement réelles injectées par l'hébergeur, et **révoquer la clé
@@ -18,6 +19,9 @@ SendGrid actuelle** (elle a circulé en clair).
 ## `config/packages/` (15 fichiers)
 
 - `security.yaml` — voir `04_security.md`
+- `rate_limiter.yaml` — login / password_reset / contact_form (voir `04_security.md`)
+- `messenger.yaml` — file d'attente des emails (transport async `%env(MESSENGER_TRANSPORT_DSN)%`,
+  failure transport Doctrine, routing `SendMail` → async ; `sync://` en dev)
 - `doctrine.yaml`, `doctrine_migrations.yaml`, `mysql.yaml` — ORM/MySQL
 - `mailer.yaml` — SendGrid
 - `monolog.yaml` — logs (audit)
@@ -34,11 +38,8 @@ SendGrid actuelle** (elle a circulé en clair).
 
 ## Makefile (racine de `morningsoul/`)
 
-```make
-seed: promote demote   # ⚠️ cible inexistante (promote/demote commentées) -> make seed échoue
-```
-
-Corriger : retirer `promote demote` de la dépendance ou décommenter les cibles.
+~~`seed: promote demote` cassé~~ ✅ **corrigé le 19/12/2026 (Lot B)** : `seed: promote`,
+mot de passe seed externalisé (`SEED_PASSWORD`), cible `backup` ajoutée.
 
 ## CI
 
