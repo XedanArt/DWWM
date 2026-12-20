@@ -24,17 +24,27 @@
 
 Hiérarchie des rôles : `ROLE_SUPER_ADMIN` ⊃ `ROLE_ADMIN` ⊃ `ROLE_USER` (+ permission IMPERSONATE).
 
-✅ **Accès forum vérifié le 20/12/2026 (Refactor H)** — le forum est **public en lecture** :
+✅ **Accès forum vérifié le 20/12/2026 (Refactor H, puis J)** — le forum est **public en
+lecture** avec un **mode teaser pour les invités** (décision validée par le user : « visibles par
+tout le monde, mais la pagination et l'écriture forment l'inscription ») :
 
-| Page | Accès |
-|------|-------|
-| `/forum/section/{slug}`, `/forum/topic/{id}`, `/forum/rules` | PUBLIC ✅ (prouvé par `AccessControlTest`) |
-| Répondre à un sujet (`post.create`), créer un topic, favoris | `IS_AUTHENTICATED_FULLY` ✅ (template `topic.show` affiche « Connectez-vous pour répondre ») |
-| `/forum` (index/hub) | `#[IsGranted('IS_AUTHENTICATED_FULLY')]` ⚠️ login obligatoire pour voir le hub |
+| Page | Invité (non connecté) | Membre (`ROLE_USER`+) |
+|------|----------------------|------------------------|
+| `/forum` (hub) | PUBLIC — liste des sujets page 1 + CTA « Créer un compte » | idem |
+| `/forum/section/{slug}` | PUBLIC page 1 uniquement ; `?page≥2` → flash `info` + redirect page 1 | pagination complète |
+| `/forum/topic/{id}` | PUBLIC page 1 uniquement ; `?page≥2` → flash `info` + redirect page 1 | pagination complète |
+| `/forum/rules` | PUBLIC | PUBLIC |
+| Répondre (`post.create`), créer un sujet, favoris | MUR : flash + redirect `/auth/register` (CTA « Créer un compte pour tout voir et répondre ») | autorisé (CSRF validée) |
 
-⚠️ **Décalage à trancher** : le hub `/forum` exige un login alors que les sections/topics sont
-publics. Option proposée : passer l'index public pour rester cohérent avec « visible par tout
-le monde » (décision attendue du user — voir `14_improvements.md` item 37).
+Mécanique du mur invité : garde **manuelle dans les contrôleurs** (`ForumController::index()`
+POST et `showSection()`, `TopicController::show()` pour `?page>1`) — pas de `#[IsGranted]` sur
+les routes de lecture. Les templates masquent la pagination et affichent le partial
+`_guest_cta.html.twig` (styles `.guest-forum-cta*` dans `public/css/forum.css`).
+
+✅ **CSRF `post.create`** (Refactor J, item 36) : le form réponse de `topic.show` embarque un
+champ caché `_token` = `csrf_token('post_create_' ~ topic.id)` ; `TopicController::createPost()`
+valide via `isCsrfTokenValid()` → sinon flash `danger` + redirect. Le contrôleur `PostController`
+(mort, route dupliquée non référencée) a été supprimé.
 
 ## Audit
 
@@ -140,7 +150,8 @@ séance).
 8. **Nettoyage des tokens expirés** : `app:tokens:purge` (voir `12_commands.md`) purge les
    tokens reset/activation expirés — à planifier (cron / Task Scheduler) en production.
 9. ~~CSP avec nonces~~ ✅ **fait (Refactor H)** — voir la section dédiée ci-dessus.
-10. **CSRF absente sur `post.create`** : le POST de réponse (`/forum/topic/{id}/post`) ne valide
-    aucun jeton CSRF — trou à combler (voir `14_improvements.md` item 36).
-11. **Index `/forum` réservé aux connectés** : décalage avec « forum visible par tout le monde » —
-    décision attendue (voir `14_improvements.md` item 37).
+10. ~~**CSRF absente sur `post.create`**~~ ✅ **corrigé (Refactor J)** : jeton
+    `post_create_{topicId}` validé dans `TopicController::createPost()` + champ caché `_token`
+    dans le template (test `testReplyWithoutCsrfTokenIsRejected`).
+11. ~~**Index `/forum` réservé aux connectés**~~ ✅ **résolu (Refactor J)** : le hub est public ;
+    invités limités à la page 1 + CTA d'inscription (voir `14_improvements.md` item 37).

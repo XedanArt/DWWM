@@ -107,9 +107,14 @@
           </div>
         {% endfor %}
 
-        <div class="topic-show-pagination">
-          {{ knp_pagination_render(pagination) }}
-        </div>
+        {% if app.user %}
+          <div class="topic-show-pagination">
+            {{ knp_pagination_render(pagination) }}
+          </div>
+        {% else %}
+          {# Refactor J : les visiteurs ne paginent pas — mur d'inscription. #}
+          {% include 'forum/_guest_cta.html.twig' %}
+        {% endif %}
       {% else %}
         <p class="no-comments">Aucune réponse pour l’instant.</p>
       {% endif %}
@@ -121,12 +126,15 @@
       <div class="comment-form mt-5">
         <h3 class="form-title">Ajouter une réponse</h3>
         <form action="{{ path('post.create', { id: topic.id }) }}" method="POST">
+          {# Refactor J : jeton CSRF obligatoire (validé par TopicController::createPost). #}
+          <input type="hidden" name="_token" value="{{ csrf_token('post_create_' ~ topic.id) }}">
           <textarea name="content" rows="4" required class="form-control" placeholder="Votre réponse..." maxlength="2000"></textarea>
           <button type="submit" class="btn btn-dark mt-2" style="font-size: 0.95rem;">Envoyer</button>
         </form>
       </div>
     {% else %}
-      <p class="login-prompt mt-4"><a href="{{ path('auth.login') }}">Connectez-vous</a> pour répondre.</p>
+      {# Refactor J : réponse conventionnel aux invités — mur d'inscription. #}
+      {% include 'forum/_guest_cta.html.twig' %}
     {% endif %}
   </div>
 </div>

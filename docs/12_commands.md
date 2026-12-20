@@ -93,7 +93,7 @@ Garde-fous :
 
 ```bash
 cd morningsoul
-php bin/phpunit          # 42 tests / 112 assertions (voir 11_tests_ci.md)
+php bin/phpunit          # 46 tests / 125 assertions (voir 11_tests_ci.md)
 ```
 
 `phpunit.dist.xml` impose `failOnDeprecation` : toute dépréciation Symfony casse la CI.

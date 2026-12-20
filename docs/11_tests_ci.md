@@ -1,16 +1,16 @@
 # Tests & CI
 
-## État des tests — ✅ 42 tests / 112 assertions, 0 erreur, 0 dépréciation (20/12/2026)
+## État des tests — ✅ 46 tests / 125 assertions, 0 erreur, 0 dépréciation (20/12/2026)
 
 | Fichier | Nature | Couverture |
 |---------|--------|------------|
 | `tests/Controller/AuthTest.php` | fonctionnel (WebTestCase) | login anon/réservé, login réussi/échoué, rate limiting, inscription, mot de passe faible |
-| `tests/Controller/ForumTest.php` | fonctionnel | `/forum` protégé, section publique + pagination, 404, création topic/post, **recherche `?q=`** |
+| `tests/Controller/ForumTest.php` | fonctionnel | `/forum` **public pour invités** (Refactor J), section publique + pagination, 404, création topic/post, **recherche `?q=`** |
 | `tests/Controller/AccountActivationTest.php` | fonctionnel | token d'activation hashé + expiry, usage unique, token expiré/inconnu rejeté |
 | `tests/Controller/ContactTest.php` | fonctionnel | soumission /contact/support (3 tests) |
 | `tests/Controller/ForgotPasswordTest.php` | fonctionnel | formulaire, token valide/invalide/expiré, anti-fuite d'information (5 tests) |
 | `tests/Controller/HealthTest.php` | fonctionnel | `/health` → JSON 200 |
-| `tests/Controller/AccessControlTest.php` | fonctionnel | matrice d'accès rôles : guest/membre/admin/superadmin × forum/dashboard/superadmin (9 tests — Refactor H) |
+| `tests/Controller/AccessControlTest.php` | fonctionnel | matrice d'accès rôles : guest/membre/admin/superadmin × forum/dashboard/superadmin (9 tests, Refactor H) + **mode teaser invités : hub public, POST index → register, pagination topic/section page≥2 bloquée, CSRF post.create** (13 tests, Refactor J) |
 | `tests/Service/Logging/AdminAuditLoggerTest.php` | unitaire | audit log |
 | `tests/Command/SeedUserCommandTest.php` | unitaire (CommandTester) | seed admin : défauts compte bateau, idempotence, `--reset-password`, rôles normalisés/inconnus, unicité pseudo, refus en prod (6 tests — Refactor I) |
 | `tests/PremierTest.php` | squelette maker | — |

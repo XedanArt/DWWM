@@ -190,6 +190,9 @@
 
   {{ form_end(form) }}
 </div>
+  {% else %}
+    {# Refactor J : les visiteurs voient le hub en mode teaser, on les invite à créer un compte. #}
+    {% include 'forum/_guest_cta.html.twig' %}
   {% endif %}
 </section>
 

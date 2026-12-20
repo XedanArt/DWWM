@@ -14,10 +14,10 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
  * config/packages/security.yaml et aux attributs #[IsGranted] des contrôleurs.
  *
  * Règles couvertes :
- *  - /forum (index/hub)      : réservé aux membres connectés (décalage connu, voir docs)
- *  - /forum/section/{slug}   : public (lecture)
- *  - /forum/topic/{id}       : public (lecture)
- *  - répondre à un sujet      : compte obligatoire (IS_AUTHENTICATED_FULLY)
+ *  - /forum (index/hub)      : public en lecture (Refactor J), création de sujet réservée
+ *  - /forum/section/{slug}   : public (lecture), pagination réservée aux membres
+ *  - /forum/topic/{id}       : public (lecture), pagination réservée aux membres
+ *  - répondre à un sujet      : compte obligatoire (IS_AUTHENTICATED_FULLY) + jeton CSRF
  *  - /dashboard, /admin       : ROLE_ADMIN
  *  - /superadmin              : ROLE_SUPER_ADMIN
  */
@@ -31,13 +31,48 @@ class AccessControlTest extends WebTestCase
 
     // ---- Forum : lecture publique, écriture soumise à un compte ----
 
-    public function testGuestIsRedirectedFromForumIndex(): void
+    public function testGuestCanReadForumIndex(): void
     {
         $client = static::createClient();
         $client->request('GET', '/forum');
 
-        // Le hub /forum exige d'être connecté (règle actuelle — cf. docs 04_security).
-        $this->assertResponseRedirects();
+        // Refactor J : le hub est public en lecture (mode teaser),
+        // avec un CTA invitant à créer un compte.
+        $this->assertResponseIsSuccessful();
+        $this->assertStringContainsString('Créer un compte', $client->getResponse()->getContent());
+    }
+
+    public function testGuestPostingToForumIndexIsRedirectedToRegister(): void
+    {
+        $client = static::createClient();
+        $client->request('POST', '/forum', [
+            'topic' => ['title' => 'Sujet anonyme', 'content' => 'Contenu', 'section' => null],
+        ]);
+
+        // Création de sujet réservée : l'invité est renvoyé vers l'inscription.
+        $this->assertResponseRedirects('/auth/register');
+        $this->assertSame(0, static::getContainer()->get('doctrine')->getRepository(Topic::class)->count([]));
+    }
+
+    public function testGuestCannotPaginateTopicBeyondPageOne(): void
+    {
+        $client = static::createClient();
+        $topic = $this->createTopic($this->createSection(), $this->createUser());
+
+        $client->request('GET', '/forum/topic/' . $topic->getId(), ['page' => 2]);
+
+        // Refactor J : mode visiteur → renvoi vers la page 1 du sujet.
+        $this->assertResponseRedirects('/forum/topic/' . $topic->getId());
+    }
+
+    public function testGuestCannotPaginateSectionBeyondPageOne(): void
+    {
+        $client = static::createClient();
+        $section = $this->createSection();
+
+        $client->request('GET', '/forum/section/' . $section->getSlug(), ['page' => 2]);
+
+        $this->assertResponseRedirects('/forum/section/' . $section->getSlug());
     }
 
     public function testGuestCanReadAForumSection(): void
@@ -83,12 +118,34 @@ class AccessControlTest extends WebTestCase
         $topic = $this->createTopic($this->createSection(), $this->createUser());
         $client->loginUser($this->createUser());
 
+        // Refactor J : le formulaire de réponse exige un jeton CSRF —
+        // on le récupère sur la page du sujet avant de poster.
+        $client->request('GET', '/forum/topic/' . $topic->getId());
+        $token = $client->getCrawler()->filter('input[name="_token"]')->attr('value');
+        $this->assertNotEmpty($token, 'Le jeton CSRF doit être présent dans le formulaire de réponse.');
+
         $client->request('POST', '/forum/topic/' . $topic->getId() . '/post', [
+            '_token' => $token,
             'content' => 'Réponse d’un membre connecté.',
         ]);
 
         $this->assertResponseRedirects('/forum/topic/' . $topic->getId());
         $this->assertSame(1, $this->postRepository()->count([]));
+    }
+
+    public function testReplyWithoutCsrfTokenIsRejected(): void
+    {
+        $client = static::createClient();
+        $topic = $this->createTopic($this->createSection(), $this->createUser());
+        $client->loginUser($this->createUser());
+
+        // Refactor J : même connecté, un POST sans jeton CSRF est refusé.
+        $client->request('POST', '/forum/topic/' . $topic->getId() . '/post', [
+            'content' => 'Réponse sans jeton CSRF.',
+        ]);
+
+        $this->assertResponseRedirects('/forum/topic/' . $topic->getId());
+        $this->assertSame(0, $this->postRepository()->count([]));
     }
 
     // ---- Zones d'administration ----

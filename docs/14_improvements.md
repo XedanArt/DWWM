@@ -136,13 +136,22 @@ inline restant, JS global `public/js/app.js` (délégation data-attributes). Pol
 34. **Meilisearch** si le forum grandit (critère dans l'item 23).
 35. **Révocation clé SendGrid** + injection des secrets prod par variables d'environnement
     (action user côté SendGrid).
-36. **CSRF sur `post.create`** : le POST de réponse au forum ne valide aucun jeton CSRF —
-    ajouter un formulaire Symfony (ou au minimum un jeton de session) sur cette route.
-37. **Index `/forum` public ou non** : actuellement `IS_AUTHENTICATED_FULLY` (login requis pour
-    voir le hub) alors que sections/topics sont publics. Décision du user : passer public pour
-    la cohérence, ou garder le hub réservé aux membres.
+36. ~~**CSRF sur `post.create`**~~ ✅ **fait (Refactor J)** : jeton `post_create_{topicId}`
+    (champ caché `_token` dans `topic.show`, validation `isCsrfTokenValid()` dans
+    `TopicController::createPost()`), test `testReplyWithoutCsrfTokenIsRejected`.
+37. ~~**Index `/forum` public ou non**~~ ✅ **décidé et fait (Refactor J)** : hub public,
+    invités limités à la page 1 + CTA d'inscription (mode teaser).
 38. **Planifier `app:tokens:purge` + `bin/mysql-backup.sh`** en production (cron / Task
     Scheduler — voir `12_commands.md`).
+
+## Refactor J — séance du 20/12/2026 — ✅ fait
+
+41. ~~**Forum public en mode teaser + CSRF `post.create` + nettoyage**~~ ✅ **fait** : invités →
+    `/forum`, sujets page 1 et premières réponses visibles ; `?page≥2` et toute écriture →
+    flash + redirect inscription (`_guest_cta.html.twig`, pagination masquée) ; CSRF jeton
+    `post_create_{topicId}` validée côté contrôleur ; `PostController` mort supprimé ;
+    4 nouveaux tests (`AccessControlTest` 13 tests) → **46 tests / 125 assertions, tous verts**.
+    Détail : `04_security.md` (matrice d'accès forum) + changelog `20.12.2026.md`.
 
 ## Refactor I — séance du 20/12/2026 — ✅ fait
 

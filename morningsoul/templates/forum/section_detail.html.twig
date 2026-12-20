@@ -60,9 +60,14 @@
         {% endfor %}
       </div>
 
-      <div class="forum-section-pagination">
-        {{ knp_pagination_render(topics) }}
-      </div>
+      {% if app.user %}
+        <div class="forum-section-pagination">
+          {{ knp_pagination_render(topics) }}
+        </div>
+      {% else %}
+        {# Refactor J : les visiteurs ne paginent pas — mur d'inscription. #}
+        {% include 'forum/_guest_cta.html.twig' %}
+      {% endif %}
 
     </div>
   </div>

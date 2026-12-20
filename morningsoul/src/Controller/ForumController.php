@@ -17,12 +17,15 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Annotation\Route;
-use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 class ForumController extends AbstractController
 {
+    /**
+     * Refactor J : le hub du forum est désormais PUBLIC en lecture
+     * (mode « teaser » pour les visiteurs). L'écriture (création de sujet)
+     * reste réservée aux membres connectés via une garde manuelle.
+     */
     #[Route('/forum', name: 'forum.index', methods: ['GET', 'POST'])]
-    #[IsGranted('IS_AUTHENTICATED_FULLY')]
     public function index(
         AnnouncementRepository $announcementRepository,
         TopicRepository $topicRepository,
@@ -38,6 +41,13 @@ class ForumController extends AbstractController
         $tags            = $tagRepository->findAll();
 
         $sections = array_values(array_filter($rawSections, fn($s) => $s instanceof ForumSection));
+
+        // Refactor J : la création de sujet exige un compte — les visiteurs
+        // reçoivent une réponse conventionnelle les invitant à s'inscrire.
+        if ($request->isMethod('POST') && !$this->getUser()) {
+            $this->addFlash('info', 'Seules les personnes connectées peuvent créer un sujet. Créez un compte pour participer au forum.');
+            return $this->redirectToRoute('auth.register');
+        }
 
         $topic = new Topic();
         $form = $this->createForm(TopicFormType::class, $topic, [
@@ -119,6 +129,14 @@ class ForumController extends AbstractController
 
         if (!$section) {
             throw $this->createNotFoundException("Section introuvable !");
+        }
+
+        // Refactor J : mode visiteur — première page uniquement.
+        // Toute tentative de pagination (?page≥2) renvoie vers la page 1
+        // avec un message invitant à créer un compte.
+        if ($request->query->getInt('page', 1) > 1 && !$this->getUser()) {
+            $this->addFlash('info', 'Mode visiteur : seules la première page et les premières réponses sont visibles. Créez un compte pour parcourir toute la section.');
+            return $this->redirectToRoute('forum_section', ['slug' => $section->getSlug()]);
         }
 
         $queryBuilder = $topicRepo->createQueryBuilder('t')

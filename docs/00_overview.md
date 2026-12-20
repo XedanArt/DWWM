@@ -29,7 +29,7 @@ annonces).
 
 ## Fonctionnalités prévues / idées
 
-- ~~Tests fonctionnels~~ ✅ en place (42 tests, voir `11_tests_ci.md`)
+- ~~Tests fonctionnels~~ ✅ en place (46 tests, voir `11_tests_ci.md`)
 - ~~File d'attente pour les emails~~ ✅ Messenger async (20/12/2026)
 - ~~Rate limiting login / reset / contact~~ ✅ (20/12/2026)
 - Vraie internationalisation (FR assumé, `translations/` supprimé — à rouvrir si besoin)
@@ -38,7 +38,7 @@ annonces).
 ## État général
 
 Projet **fonctionnel, structuré et nettement renforcé** après les refactors A→I du 19–20/12/2026 :
-dépôt git, tokens hashés, CSRF partout, rate limiting, CSP avec nonces, 42 tests verts, emails
+dépôt git, tokens hashés, CSRF partout (y compris `post.create`), rate limiting, CSP avec nonces, 46 tests verts, emails
 async, zéro CDN runtime, index BDD, en-têtes sécurité. Reste : révocation de la clé SendGrid
 (action user) et les refactors futurs de `14_improvements.md`. Détail dans
 [`13_project_health.md`](13_project_health.md).

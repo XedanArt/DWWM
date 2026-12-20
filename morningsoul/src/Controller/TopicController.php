@@ -34,6 +34,15 @@ class TopicController extends AbstractController
             return $this->render('error/topic_not_found.html.twig');
         }
 
+        // Refactor J : mode visiteur — première page uniquement
+        // (sujet principal + premières réponses). Toute tentative de
+        // pagination (?page≥2) renvoie vers la page 1 avec un message
+        // conventionnel invitant à créer un compte.
+        if ($request->query->getInt('page', 1) > 1 && !$this->getUser()) {
+            $this->addFlash('info', 'Mode visiteur : vous ne voyez que la première page du sujet. Créez un compte pour consulter la suite et répondre.');
+            return $this->redirectToRoute('topic.show', ['id' => $topic->getId()]);
+        }
+
         $topic->incrementViewCount();
         $topic->updateLastActivity();
         $em->flush();
@@ -162,6 +171,15 @@ class TopicController extends AbstractController
     #[IsGranted('IS_AUTHENTICATED_FULLY')]
     public function createPost(Topic $topic, Request $request, EntityManagerInterface $em): Response
     {
+        // Refactor J : jeton CSRF obligatoire (protection contre le CSRF,
+        // cf. docs/04_security.md — le formulaire de réponse du template
+        // topic.show.html.twig envoie le champ caché _token).
+        $csrfToken = (string) $request->request->get('_token', '');
+        if (!$this->isCsrfTokenValid('post_create_' . $topic->getId(), $csrfToken)) {
+            $this->addFlash('danger', 'Jeton CSRF invalide ou formulaire expiré. Veuillez réessayer.');
+            return $this->redirectToRoute('topic.show', ['id' => $topic->getId()]);
+        }
+
         if ($topic->isQuarantined()) {
             $this->addFlash('warning', 'Ce topic est en quarantaine. Vous ne pouvez pas y répondre.');
             return $this->redirectToRoute('topic.show', ['id' => $topic->getId()]);

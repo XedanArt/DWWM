@@ -10,9 +10,9 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 /**
  * Tests fonctionnels du forum :
- * protection de l'index, affichage d'une section (avec le compteur
- * de réponses préchargé — item 13), 404 sur section inexistante,
- * page des règles publique.
+ * index public en lecture (Refactor J), affichage d'une section (avec
+ * le compteur de réponses préchargé — item 13), 404 sur section
+ * inexistante, page des règles publique.
  */
 class ForumTest extends WebTestCase
 {
@@ -22,12 +22,14 @@ class ForumTest extends WebTestCase
         parent::tearDown();
     }
 
-    public function testForumIndexRequiresAuthentication(): void
+    public function testForumIndexIsPublicForGuests(): void
     {
         $client = static::createClient();
         $client->request('GET', '/forum');
 
-        $this->assertResponseRedirects();
+        // Refactor J : le hub est désormais public en lecture (teaser).
+        $this->assertResponseIsSuccessful();
+        $this->assertStringContainsString('Créer un compte', $client->getResponse()->getContent());
     }
 
     public function testForumIndexIsAccessibleForAuthenticatedUser(): void

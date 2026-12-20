@@ -1,0 +1,13 @@
+{# Refactor J — Mur « invitation à s'inscrire » affiché aux visiteurs du forum.
+   Le forum est public en lecture (mode teaser : 1re page + premières réponses),
+   mais paginer, répondre ou créer un sujet exige un compte. #}
+<div class="guest-forum-cta mt-4" role="note" aria-label="Invitation à créer un compte">
+  <p class="guest-forum-cta-text">
+    🔒 Vous consultez le forum en mode <strong>visiteur</strong> :
+    seules la première page des sujets et les premières réponses sont visibles.
+  </p>
+  <p class="guest-forum-cta-actions">
+    <a class="btn btn-dark" href="{{ path('auth.register') }}">Créer un compte pour tout voir et répondre</a>
+    ou <a href="{{ path('auth.login') }}">connectez-vous</a> si vous avez déjà un compte.
+  </p>
+</div>
