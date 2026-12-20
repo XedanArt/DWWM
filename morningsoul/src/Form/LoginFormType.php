@@ -22,8 +22,8 @@ class LoginFormType extends AbstractType
                     'autocomplete' => 'username',
                 ],
                 'constraints' => [
-                    new NotBlank(['message' => 'Veuillez renseigner votre adresse e-mail']),
-                    new Email(['message' => 'Format d\'email invalide']),
+                    new NotBlank(message: 'Veuillez renseigner votre adresse e-mail'),
+                    new Email(message: 'Format d\'email invalide'),
                 ],
             ])
             ->add('password', PasswordType::class, [
@@ -33,7 +33,7 @@ class LoginFormType extends AbstractType
                     'autocomplete' => 'current-password',
                 ],
                 'constraints' => [
-                    new NotBlank(['message' => 'Le mot de passe est requis']),
+                    new NotBlank(message: 'Le mot de passe est requis'),
                 ],
             ]);
     }

@@ -25,12 +25,6 @@ use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
 
 class AuthController extends AbstractController
 {
-    /**
-     * Politique de mot de passe : 8 à 64 caractères, avec au moins une
-     * majuscule, une minuscule, un chiffre et un caractère spécial.
-     */
-    private const PASSWORD_POLICY_REGEX = '/^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[\W_]).{8,64}$/';
-
     public function __construct(
         private readonly TokenService $tokenService
     ) {
@@ -241,20 +235,19 @@ class AuthController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
+            // La politique de mot de passe est garantie par la contrainte
+            // déclarative PasswordPolicy (voir NewPasswordFormType) : si le
+            // formulaire est valide, le mot de passe est conforme.
             $newPassword = $form->get('newPassword')->getData();
 
-            if (!preg_match(self::PASSWORD_POLICY_REGEX, $newPassword)) {
-                $form->get('newPassword')->addError(new FormError('Le mot de passe doit contenir entre 8 et 64 caractères, avec une majuscule, une minuscule, un chiffre et un caractère spécial.'));
-            } else {
-                $user->setPassword($passwordHasher->hashPassword($user, $newPassword));
-                $user->setResetToken(null);
-                $user->setTokenExpiresAt(null);
+            $user->setPassword($passwordHasher->hashPassword($user, $newPassword));
+            $user->setResetToken(null);
+            $user->setTokenExpiresAt(null);
 
-                $em->flush();
+            $em->flush();
 
-                $this->addFlash('success', $successMessage);
-                return $this->redirectToRoute($successRedirectTo);
-            }
+            $this->addFlash('success', $successMessage);
+            return $this->redirectToRoute($successRedirectTo);
         }
 
         return $this->render($template, [

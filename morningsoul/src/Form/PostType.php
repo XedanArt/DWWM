@@ -24,17 +24,9 @@ class PostType extends AbstractType
                 'class' => 'form-control'
             ],
             'constraints' => [
-                new NotBlank([
-                    'message' => 'Le contenu ne peut pas être vide.',
-                ]),
-                new Length([
-                    'max' => 2000,
-                    'maxMessage' => 'Le contenu ne peut pas dépasser {{ limit }} caractères.',
-                ]),
-                new Regex([
-                    'pattern' => '/^(?!.*<[^>]+>).*$/',
-                    'message' => 'Les balises HTML ne sont pas autorisées.',
-                ]),
+                new NotBlank(message: 'Le contenu ne peut pas être vide.'),
+                new Length(max: 2000, maxMessage: 'Le contenu ne peut pas dépasser {{ limit }} caractères.'),
+                new Regex(pattern: '/^(?!.*<[^>]+>).*$/', message: 'Les balises HTML ne sont pas autorisées.'),
             ],
         ]);
     }

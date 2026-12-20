@@ -10,6 +10,9 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 
 #[ORM\Entity(repositoryClass: PostRepository::class)]
+#[ORM\Table(name: 'post')]
+// Accélère le tri chronologique des réponses (topic le plus récent d'abord).
+#[ORM\Index(name: 'idx_post_created', columns: ['created_at'])]
 class Post
 {
     #[ORM\Id]

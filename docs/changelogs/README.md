@@ -28,3 +28,4 @@ Historique des sessions de développement, format Markdown (un fichier par jour,
 | Fichier | Résumé |
 |---------|--------|
 | [19.12.2026.md](19.12.2026.md) | **Analyse complète + création de `docs/`**, **Lot A sécurité** (tokens hashés, CSRF/formulaires auth, rate limiting, ban branché, CI racine), **Lot B hygiène** (doublons racine supprimés, `.env.example`, Makefile corrigé, code mort retiré, route `app_login`→`auth.login`) |
+| [20.12.2026.md](20.12.2026.md) | **Lot C qualité** : correctifs runtime (PostRepository selectPartial, LoginAuthenticator `#[Target]`, `router.php`, AuthTest kernel), 39 contraintes → arguments nommés (0 dépréciation), split DashboardController, index BDD forum (migration + N+1), tests fonctionnels (13/13 verts), rapport tests manuels 27.09 restauré |

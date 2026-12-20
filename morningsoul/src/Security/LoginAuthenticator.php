@@ -28,7 +28,7 @@ class LoginAuthenticator extends AbstractLoginFormAuthenticator
     private EntityManagerInterface $entityManager;
     private UrlGeneratorInterface $urlGenerator;
     private UserPasswordHasherInterface $passwordHasher;
-    private RateLimiterFactory $loginLimiter;
+    private RateLimiterFactoryInterface $loginLimiter;
 
     // Constructeur : injection des dépendances
     public function __construct(

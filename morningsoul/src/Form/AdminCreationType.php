@@ -13,7 +13,7 @@ use App\Entity\User;
 use Symfony\Component\Validator\Constraints\NotBlank;
 use Symfony\Component\Validator\Constraints\Email;
 use Symfony\Component\Validator\Constraints\Length;
-use Symfony\Component\Validator\Constraints\Regex;
+use App\Validator\PasswordPolicy;
 
 class AdminCreationType extends AbstractType
 {
@@ -24,19 +24,16 @@ class AdminCreationType extends AbstractType
                 'label' => 'Adresse email',
                 'attr' => ['placeholder' => 'admin@example.com'],
                 'constraints' => [
-                    new NotBlank(['message' => 'L’email est obligatoire']),
-                    new Email(['message' => 'Format d’email invalide']),
+                    new NotBlank(message: 'L’email est obligatoire'),
+                    new Email(message: 'Format d’email invalide'),
                 ],
             ])
             ->add('username', TextType::class, [
                 'label' => 'Pseudo',
                 'attr' => ['placeholder' => 'Nom d’utilisateur'],
                 'constraints' => [
-                    new NotBlank(['message' => 'Le pseudo est requis']),
-                    new Length([
-                        'max' => 50,
-                        'maxMessage' => 'Le pseudo ne doit pas dépasser {{ limit }} caractères',
-                    ]),
+                    new NotBlank(message: 'Le pseudo est requis'),
+                    new Length(max: 50, maxMessage: 'Le pseudo ne doit pas dépasser {{ limit }} caractères'),
                 ],
             ])
             ->add('plainPassword', RepeatedType::class, [
@@ -55,15 +52,10 @@ class AdminCreationType extends AbstractType
                 ],
                 'invalid_message' => 'Les mots de passe ne correspondent pas.',
                 'constraints' => [
-                    new NotBlank(['message' => 'Le mot de passe est requis']),
-                    new Length([
-                        'min' => 8,
-                        'minMessage' => 'Le mot de passe doit contenir au moins {{ limit }} caractères',
-                    ]),
-                    new Regex([
-                        'pattern' => '/(?=.*[A-Z])(?=.*[a-z])(?=.*\d)/',
-                        'message' => 'Le mot de passe doit contenir une majuscule, une minuscule et un chiffre',
-                    ]),
+                    new NotBlank(message: 'Le mot de passe est requis'),
+                    // Politique admin : pas de caractère spécial exigé, contrairement
+                    // aux mots de passe utilisateurs (voir RegistrationFormType).
+                    new PasswordPolicy(requireSpecialCharacter: false),
                 ],
             ]);
     }

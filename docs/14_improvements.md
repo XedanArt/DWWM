@@ -39,14 +39,20 @@
 
 ## P2 — Qualité de code (2-3 semaines)
 
-10. Extraire la logique d'`AuthController` : `TokenService`, `PasswordPolicy` (constraint
-    validator dédiée), throttling → rate limiter.
-11. Scinder `DashboardController` (262 l.) par sous-domaine (logs, modération, administration).
+10. ~~Extraire la logique d'`AuthController`~~ ✅ **fait le 20/12/2026 (Lot C)** :
+    `src/Service/TokenService.php` (tokens hashés, généré + vérifié), `src/Validator/
+    PasswordPolicy.php` (contrainte dédiée), throttling login via rate limiter.
+11. ~~Scinder `DashboardController` (262 l.) par sous-domaine~~ ✅ **fait le
+    20/12/2026 (Lot C)** : `src/Controller/Dashboard/` (`ModerationController`,
+    `EntriesController`, `LogsController`) — routes et templates inchangés.
 12. ~~Corriger le bug suspecté `TopicRepository::findFavoritesByUser`~~ ✅ **fait le
     19/12/2026 (Lot B)** : méthode supprimée (code mort — la relation `favoritedBy`
     n'existe pas ; les favoris passent par `User::$favoriteTopics`).
-13. Index BDD : `(section_id, created_at)` sur topics, index sur `Post.created_at` ;
-    remplacer `getPostCount()` par un COUNT.
+13. ~~Index BDD : `(section_id, created_at)` sur topics, index sur `Post.created_at` ;
+    remplacer `getPostCount()` par un COUNT~~ ✅ **fait le 20/12/2026 (Lot C)** :
+    migration `Version20261219170746` (`idx_topic_section_created`, `idx_post_created`) +
+    attributs ORM ; `Topic::$postCount` transitoire + `PostRepository::countPostsByTopics()`
+    (COUNT groupé, N+1 éliminé sur `/forum/section/{slug}`).
 14. ~~Harmoniser le nommage des routes (`app_login` vs `auth.*`)~~ ✅ **fait le
     19/12/2026 (Lot B)** : `app_login` → `auth.login` (11 fichiers).
 15. ~~Corriger le `Makefile` (cible `seed` cassée) et sortir le mot de passe seed des
@@ -55,10 +61,14 @@
 
 ## P3 — Tests & fiabilité (mois)
 
-16. Tests fonctionnels auth + forum + accès rôles (plan dans `11_tests_ci.md`).
+16. ~~Tests fonctionnels auth + forum + accès rôles (plan dans `11_tests_ci.md`)~~
+    ✅ **fait le 20/12/2026 (Lot C)** : `tests/Controller/AuthTest.php` (6 tests) +
+    `tests/Controller/ForumTest.php` (5 tests) → **13/13 verts, 0 dépréciation**.
 17. File d'attente pour les emails (Symfony Messenger + async message bus) — MailService
     avale les erreurs aujourd'hui.
-18. Vérifier `doctrine:migrations:diff` == vide ; instaurer « toute modif d'entité ⇒ migration ».
+18. ~~Vérifier `doctrine:migrations:diff` == vide ; instaurer « toute modif d'entité ⇒
+    migration »~~ ✅ **fait le 20/12/2026 (Lot C)** : diff vide vérifié ; règle formalisée
+    dans `changelogs/20.12.2026.md`.
 
 ## P4 — Confort / produit (quand même)
 

@@ -19,8 +19,8 @@ class ForgotPasswordType extends AbstractType
                 'required' => true,
                 'attr' => ['placeholder' => 'ex : moi@exemple.com'],
                 'constraints' => [
-                    new NotBlank(['message' => 'Veuillez renseigner votre adresse email.']),
-                    new Email(['message' => 'Adresse email invalide.']),
+                    new NotBlank(message: 'Veuillez renseigner votre adresse email.'),
+                    new Email(message: 'Adresse email invalide.'),
                 ],
             ])
             ->add('submit', SubmitType::class, [

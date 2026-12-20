@@ -8,6 +8,7 @@ use App\Entity\Tag;
 use App\Form\TopicFormType;
 use App\Repository\AnnouncementRepository;
 use App\Repository\ForumSectionRepository;
+use App\Repository\PostRepository;
 use App\Repository\TopicRepository;
 use App\Repository\TagRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -111,6 +112,7 @@ class ForumController extends AbstractController
         Request $request,
         ForumSectionRepository $repo,
         TopicRepository $topicRepo,
+        PostRepository $postRepo,
         PaginatorInterface $paginator
     ): Response {
         $section = $repo->findOneBy(['slug' => $slug]);
@@ -130,6 +132,13 @@ class ForumController extends AbstractController
             $request->query->getInt('page', 1),
             6
         );
+
+        // Précharge le compteur de réponses de tous les topics d'un coup (N+1 évité).
+        $topics = $pagination->getItems();
+        $counts = $postRepo->countPostsByTopics(is_array($topics) ? $topics : iterator_to_array($topics));
+        foreach ($topics as $topic) {
+            $topic->setPostCount($counts[$topic->getId()] ?? 0);
+        }
 
         return $this->render('forum/section_detail.html.twig', [
             'section'    => $section,

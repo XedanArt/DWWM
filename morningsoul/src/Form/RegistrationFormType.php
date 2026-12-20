@@ -10,7 +10,7 @@ use Symfony\Component\Form\Extension\Core\Type\EmailType;
 use Symfony\Component\Form\Extension\Core\Type\PasswordType;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\OptionsResolver\OptionsResolver;
-use Symfony\Component\Validator\Constraints\NotBlank;
+use App\Validator\PasswordPolicy;
 
 
 class RegistrationFormType extends AbstractType
@@ -22,21 +22,21 @@ class RegistrationFormType extends AbstractType
                 'label' => 'Nom d’utilisateur',
                 'attr' => ['placeholder' => 'ex : User123'],
                 'constraints' => [
-                    new Assert\NotBlank(['message' => 'Le nom d’utilisateur est requis.']),
-                    new Assert\Length([
-                        'min' => 3,
-                        'max' => 100,
-                        'minMessage' => 'Minimum {{ limit }} caractères.',
-                        'maxMessage' => 'Maximum {{ limit }} caractères.'
-                    ]),
+                    new Assert\NotBlank(message: 'Le nom d’utilisateur est requis.'),
+                    new Assert\Length(
+                        min: 3,
+                        max: 100,
+                        minMessage: 'Minimum {{ limit }} caractères.',
+                        maxMessage: 'Maximum {{ limit }} caractères.'
+                    ),
                 ],
             ])
             ->add('email', EmailType::class, [
                 'label' => 'Adresse email',
                 'attr' => ['placeholder' => 'ex : adresse@example.com'],
                 'constraints' => [
-                    new Assert\NotBlank(['message' => 'L’adresse email est requise.']),
-                    new Assert\Email(['message' => 'Format d’email invalide.']),
+                    new Assert\NotBlank(message: 'L’adresse email est requise.'),
+                    new Assert\Email(message: 'Format d’email invalide.'),
                 ],
             ])
             ->add('plainPassword', PasswordType::class, [
@@ -45,11 +45,8 @@ class RegistrationFormType extends AbstractType
                 'required' => true,
                 'attr' => ['placeholder' => '••••••••'],
                 'constraints' => [
-                    new Assert\NotBlank(['message' => 'Le mot de passe est obligatoire.']),
-                    new Assert\Length([
-                        'min' => 6,
-                        'minMessage' => 'Minimum {{ limit }} caractères.',
-                    ]),
+                    new Assert\NotBlank(message: 'Le mot de passe est obligatoire.'),
+                    new PasswordPolicy(),
                 ],
             ])
             ->add('confirmPassword', PasswordType::class, [
@@ -57,7 +54,7 @@ class RegistrationFormType extends AbstractType
                 'mapped' => false,
                 'attr' => ['placeholder' => '••••••••'],
                 'constraints' => [
-                    new Assert\NotBlank(['message' => 'Veuillez confirmer votre mot de passe.']),
+                    new Assert\NotBlank(message: 'Veuillez confirmer votre mot de passe.'),
                 ],
             ]);
     }

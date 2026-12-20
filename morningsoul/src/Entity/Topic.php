@@ -11,6 +11,9 @@ use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
 
 
 #[ORM\Entity(repositoryClass: TopicRepository::class)]
+#[ORM\Table(name: 'topic')]
+// Accélère la liste des topics d'une section triés par date (forum_section).
+#[ORM\Index(name: 'idx_topic_section_created', columns: ['section_id', 'created_at'])]
 #[UniqueEntity(fields: ['title'], message: 'Un topic avec ce titre existe déjà.')]
 class Topic
 {
@@ -73,6 +76,12 @@ class Topic
     #[ORM\Column(type: 'datetime', nullable: true)]
     private ?\DateTimeInterface $lastActivity = null;
 
+    /**
+     * Compteur de réponses préchargé en lot (évite le N+1 sur la liste
+     * des topics). Non mappé : propriété transitoire uniquement.
+     */
+    private ?int $postCount = null;
+
     public function __construct()
     {
         $this->createdAt = new \DateTimeImmutable();
@@ -132,7 +141,20 @@ class Topic
     }
 
     public function getPosts(): Collection { return $this->posts; }
-    public function getPostCount(): int { return $this->posts->count(); }
+
+    /**
+     * Retourne le nombre de réponses du topic.
+     *
+     * Si un compteur a été préchargé en lot (voir
+     * PostRepository::countPostsByTopicIds), on l'utilise pour éviter un
+     * N+1 ; sinon on retombe sur le comptage de la collection.
+     */
+    public function getPostCount(): int
+    {
+        return $this->postCount ?? $this->posts->count();
+    }
+
+    public function setPostCount(?int $postCount): self { $this->postCount = $postCount; return $this; }
 
     public function getViewCount(): int { return $this->viewCount; }
     public function setViewCount(int $viewCount): self { $this->viewCount = $viewCount; return $this; }

@@ -37,21 +37,10 @@ class TopicFormType extends AbstractType
                     'class' => 'form-control',
                 ],
                 'constraints' => [
-                    new NotBlank(['message' => 'Le titre ne peut pas être vide.']),
-                    new Length([
-                        'max' => 150,
-                        'maxMessage' => 'Le titre ne doit pas dépasser 150 caractères.',
-                    ]),
-                    new Regex([
-                        'pattern' => '/<script\b[^>]*>(.*?)<\/script>/i',
-                        'match' => false,
-                        'message' => 'Le titre ne doit pas contenir de balises <script>.',
-                    ]),
-                    new Regex([
-                        'pattern' => '/https?:\/\/[^\s]+/i',
-                        'match' => false,
-                        'message' => 'Le titre ne doit pas contenir de lien URL.',
-                    ]),
+                    new NotBlank(message: 'Le titre ne peut pas être vide.'),
+                    new Length(max: 150, maxMessage: 'Le titre ne doit pas dépasser 150 caractères.'),
+                    new Regex(pattern: '/<script\b[^>]*>(.*?)<\/script>/i', match: false, message: 'Le titre ne doit pas contenir de balises <script>.'),
+                    new Regex(pattern: '/https?:\/\/[^\s]+/i', match: false, message: 'Le titre ne doit pas contenir de lien URL.'),
                 ],
             ])
             ->add('content', TextareaType::class, [
@@ -63,15 +52,8 @@ class TopicFormType extends AbstractType
                     'class' => 'form-control tinymce',
                 ],
                 'constraints' => [
-                    new Length([
-                        'max' => 6000,
-                        'maxMessage' => 'Le contenu HTML ne doit pas dépasser 6000 caractères.',
-                    ]),
-                    new Regex([
-                        'pattern' => '/<script\b[^>]*>(.*?)<\/script>/i',
-                        'match' => false,
-                        'message' => 'Le contenu ne doit pas contenir de balises <script>.',
-                    ]),
+                    new Length(max: 6000, maxMessage: 'Le contenu HTML ne doit pas dépasser 6000 caractères.'),
+                    new Regex(pattern: '/<script\b[^>]*>(.*?)<\/script>/i', match: false, message: 'Le contenu ne doit pas contenir de balises <script>.'),
                 ],
             ])
             ->add('tags', TextType::class, [
@@ -84,10 +66,7 @@ class TopicFormType extends AbstractType
                     'placeholder' => 'Sélectionnez ou créez des tags',
                 ],
                 'constraints' => [
-                    new Regex([
-                        'pattern' => '/^[a-zA-Z0-9À-ÿ,\s\-]*$/u',
-                        'message' => 'Les tags ne doivent contenir que des lettres, chiffres, tirets ou virgules.',
-                    ]),
+                    new Regex(pattern: '/^[a-zA-Z0-9À-ÿ,\s\-]*$/u', message: 'Les tags ne doivent contenir que des lettres, chiffres, tirets ou virgules.'),
                 ],
             ]);
 

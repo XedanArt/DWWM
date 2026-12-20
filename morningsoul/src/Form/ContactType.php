@@ -21,42 +21,26 @@ class ContactType extends AbstractType
         $builder
             ->add('nom', TextType::class, [
                 'constraints' => [
-                    new NotBlank(['message' => 'Le nom est requis.']),
-                    new Length([
-                        "min" => 2,
-                        "minMessage" => "Le nom doit contenir au minimum {{ limit }} caractères",
-                        "max" => 255,
-                        "maxMessage" => "Le nom doit contenir au maximum {{ limit }} caractères"
-                    ]),
-                    new Regex([
-                        'pattern' => '/^[^<>]*$/',
-                        'message' => 'Les balises HTML ne sont pas autorisées dans le nom.'
-                    ])
+                    new NotBlank(message: 'Le nom est requis.'),
+                    new Length(min: 2, minMessage: "Le nom doit contenir au minimum {{ limit }} caractères", max: 255, maxMessage: "Le nom doit contenir au maximum {{ limit }} caractères"),
+                    new Regex(pattern: '/^[^<>]*$/', message: 'Les balises HTML ne sont pas autorisées dans le nom.')
                 ],
                 'label' => 'Nom',
                 'attr' => ['placeholder' => 'John Doe'],
             ])
             ->add('email', EmailType::class, [
                 'constraints' => [
-                    new NotBlank(['message' => 'L\'email est requis.']),
-                    new Email(['message' => 'L\'adresse email "{{ value }}" n\'est pas valide.']),
+                    new NotBlank(message: 'L\'email est requis.'),
+                    new Email(message: 'L\'adresse email "{{ value }}" n\'est pas valide.'),
                 ],
                 'label' => 'Email',
                 'attr' => ['placeholder' => 'exemple@domaine.com'],
             ])
             ->add('message', TextareaType::class, [
                 'constraints' => [
-                    new NotBlank(['message' => 'Le message ne peut pas être vide.']),
-                    new Length([
-                        "min" => 10,
-                        "minMessage" => "Le message doit contenir au minimum {{ limit }} caractères",
-                        "max" => 1000,
-                        "maxMessage" => "Le message doit contenir au maximum {{ limit }} caractères"
-                    ]),
-                    new Regex([
-                        'pattern' => '/^[^<>]*$/',
-                        'message' => 'Les balises HTML ne sont pas autorisées dans le message.'
-                    ])
+                    new NotBlank(message: 'Le message ne peut pas être vide.'),
+                    new Length(min: 10, minMessage: "Le message doit contenir au minimum {{ limit }} caractères", max: 1000, maxMessage: "Le message doit contenir au maximum {{ limit }} caractères"),
+                    new Regex(pattern: '/^[^<>]*$/', message: 'Les balises HTML ne sont pas autorisées dans le message.')
                 ],
                 'label' => 'Message',
                 'attr' => ['placeholder' => 'Voici ma demande'],

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Test\Service\Logging;
+namespace App\Tests\Service\Logging;
 
 use App\Entity\User;
 use Psr\Log\LoggerInterface;
