@@ -1,6 +1,6 @@
 # Tests & CI
 
-## État des tests — ✅ 27 tests / 84 assertions, 0 erreur, 0 dépréciation (20/12/2026)
+## État des tests — ✅ 42 tests / 112 assertions, 0 erreur, 0 dépréciation (20/12/2026)
 
 | Fichier | Nature | Couverture |
 |---------|--------|------------|
@@ -10,7 +10,9 @@
 | `tests/Controller/ContactTest.php` | fonctionnel | soumission /contact/support (3 tests) |
 | `tests/Controller/ForgotPasswordTest.php` | fonctionnel | formulaire, token valide/invalide/expiré, anti-fuite d'information (5 tests) |
 | `tests/Controller/HealthTest.php` | fonctionnel | `/health` → JSON 200 |
+| `tests/Controller/AccessControlTest.php` | fonctionnel | matrice d'accès rôles : guest/membre/admin/superadmin × forum/dashboard/superadmin (9 tests — Refactor H) |
 | `tests/Service/Logging/AdminAuditLoggerTest.php` | unitaire | audit log |
+| `tests/Command/SeedUserCommandTest.php` | unitaire (CommandTester) | seed admin : défauts compte bateau, idempotence, `--reset-password`, rôles normalisés/inconnus, unicité pseudo, refus en prod (6 tests — Refactor I) |
 | `tests/PremierTest.php` | squelette maker | — |
 | `tests/bootstrap.php` | bootstrap PHPUnit | — |
 

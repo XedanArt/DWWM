@@ -1,16 +1,21 @@
 # Services & logique applicative
 
-## MailService (`src/Service/MailService.php`, ~58 lignes)
+## MailService (`src/Service/MailService.php`)
 
-Wrapper fin autour de `MailerInterface` + rendu Twig :
+Point d'entrée unique pour les e-mails transactionnels — **refactorisé (Batch final)** :
+les envois passent par le bus **Symfony Messenger** (message `SendMail`), plus d'appel direct
+à `MailerInterface` :
 
-- `sendAccountConfirmation($to, $username)` — template `emails/account_confirmation.html.twig`,
-  expéditeur `contact@morningsoul.fr`.
+- `sendAccountConfirmation($to, $username, $activationLink)` — template
+  `emails/account_confirmation.html.twig` (+ lien d'activation depuis le Batch final).
 - `sendPasswordReset($to, $resetLink)` — template `emails/password_reset.html.twig`.
+- Transport : `sync://` en dev (envoi immédiat, comportement historique préservé),
+  `doctrine://` en prod → vraie file d'attente (voir `config/packages/messenger.yaml`).
 
-⚠️ Limites :
-- Erreurs **avalées** (try/catch + log) : l'utilisateur croit Sometimes que l'email est parti ;
-  au minimum logger en `error` avec contexte, idéalement file d'attente (see roadmap).
+⚠️ Limites restantes :
+- Les exceptions d'envoi sont **journalisées en `error` mais pas propagées** : choix assumé
+  (une panne de messagerie ne doit jamais bloquer une inscription), mais la file doctrine ne
+  retentera pas un envoi jamais dispatché — surveiller les logs en prod.
 - Chaînes FR codées en dur (sujets, expéditeur).
 - D'autres templates d'emails existent (`admin_invitation`, `contact_user`) : vérifier qu'ils
   passent bien par le même point d'entrée ou factoriser.
@@ -33,9 +38,12 @@ Wrapper fin autour de `MailerInterface` + rendu Twig :
 - 6 commandes de seed (`app:seed-tags`, `seed-forum-sections`, `seed-changelog`,
   `seed-devblog`, `seed-presentations`, `seed-user`) + `app:promote-super-admin` /
   `app:demote-super-admin`.
-- ⚠️ Le `Makefile` cible `seed: promote demote` alors que ces deux cibles sont **commentées** :
-  `make seed` échouera. Corriger le Makefile (voir `12_commands.md`).
-- ⚠️ `app:seed-user` reçoit le mot de passe en argument CLI (visible dans `ps`/history) :
+- ✅ ~~Le `Makefile` cible `seed: promote demote` cassée~~ **corrigé (Refactor B)** : la
+  dépendance est remplacée par `seed: promote` ; cible `seed-admin` ajoutée (Refactor I).
+- ✅ ~~`app:seed-user` exigeait email/pseudo/mot de passe/rôles en arguments~~ **amélioré
+  (Refactor I)** : tous les arguments sont optionnels, défauts = compte bateau de dev,
+  idempotence, `--reset-password`/`--force`, refus des identifiants par défaut en prod.
+  ⚠️ Le mot de passe fourni en argument reste visible dans `ps`/history du shell : en prod,
   préférer une variable d'environnement ou une invite interactive.
 
 ## DataFixtures

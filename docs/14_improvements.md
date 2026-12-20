@@ -143,3 +143,17 @@ inline restant, JS global `public/js/app.js` (délégation data-attributes). Pol
     la cohérence, ou garder le hub réservé aux membres.
 38. **Planifier `app:tokens:purge` + `bin/mysql-backup.sh`** en production (cron / Task
     Scheduler — voir `12_commands.md`).
+
+## Refactor I — séance du 20/12/2026 — ✅ fait
+
+39. ~~**Seed admin idempotent + compte bateau de dev**~~ ✅ **fait** : `SeedUserCommand`
+    réécrite (tous les arguments optionnels, sans argument → `admin@morningsoul.fr` /
+    `admin123` / `ROLE_ADMIN`, `--reset-password`, `--force`, garde-fou prod refusant les
+    identifiants par défaut, normalisation des rôles, contrôle d'unicité du pseudo),
+    `SeedUserCommandTest` (6 tests), cible Makefile `seed-admin` → **42 tests / 112
+    assertions, tous verts**. Détail : `12_commands.md`.
+40. ~~**Élucidation du « bug CSRF »**~~ ✅ **fait — ce n'est pas un bug** : la valeur
+    littérale `csrf-token` du champ caché du login est le comportement attendu de Symfony 7.3
+    avec `stateless_token_ids` (validation par en-têtes Origin/Referer + double-submit cookie).
+    Vérifié bout-en-bout (Origin présent → session authentifiée ; absent → rejet).
+    Documenté dans `04_security.md` — ne pas « corriger ».

@@ -1,4 +1,4 @@
-.PHONY: seed promote demote backup
+.PHONY: seed seed-admin promote demote backup
 
 # Commandes Docker
 DOCKER_PHP=docker exec -it symfony_php php
@@ -33,3 +33,8 @@ seed: promote
 	$(DOCKER_PHP) bin/console app:seed-devblog
 	$(DOCKER_PHP) bin/console app:seed-presentations
 	$(DOCKER_PHP) bin/console app:seed-user $(SEED_EMAIL) SuperAdmin $(SEED_PASSWORD) ROLE_SUPER_ADMIN
+
+# Compte admin « bateau » de développement (admin@morningsoul.fr / admin123) — PHP local, idempotent.
+# Surcharge possible : make seed-admin SEED_ADMIN_EMAIL=... etc. (voir app:seed-user --help)
+seed-admin:
+	$(LOCAL_PHP) bin/console app:seed-user

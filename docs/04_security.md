@@ -93,6 +93,25 @@ data-attributes) ou les nonces.
   `['dev' => true, 'test' => true]`). Le smoke test prod réel a confirmé : un seul nonce, identique
   entre l'en-tête et le HTML de la même requête.
 
+## CSRF stateless Symfony 7.3 — comportement ATTENDU, ne pas « corriger » (Refactor I)
+
+Dans les templates, le champ caché du formulaire de login affiche
+`<input type="hidden" name="..._csrf_token" value="csrf-token">` : la valeur littérale
+`csrf-token` **n'est pas un bug**. C'est le comportement documenté de Symfony 7.3 avec
+`stateless_token_ids` (`config/packages/csrf.yaml` :
+`token_id: submit` + `stateless_token_ids: [submit, authenticate, logout]`) :
+
+- Le `SameOriginCsrfTokenManager` génère volontairement un jeton `CsrfToken('csrf-token', …)`
+  dont le nom de cookie est `csrf-token` ; la vraie protection repose sur les en-têtes
+  **Origin/Referer** + double-submit cookie côté JS (`public/js/app.js`).
+- Vérifié bout-en-bout le 20/12/2026 : POST login avec `-H "Origin: http://127.0.0.1:8000"`
+  → 302 vers `/dashboard` (session authentifiée) ; POST sans Origin → 302 vers `/auth/login`
+  (rejeté, protection active).
+
+> ⚠️ Ne pas « réparer » cette valeur : toute tentative de la remplacer par un vrai jeton casserait
+> la validation stateless. Si un jour le formulaire passe en jeton de session classique, il faudra
+> retirer `authenticate` de `stateless_token_ids`.
+
 ## Cookies (Refactor H)
 
 `config/packages/framework.yaml` : `cookie_secure: auto`, `cookie_samesite: lax`,
