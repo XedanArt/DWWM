@@ -32,6 +32,16 @@
 - `SitemapController` manuel (remplace le bundle obsolète), robots.txt,
   balises `structured_data` par template — bonne initiative (voir changelog 30/09/2025).
 
+## Responsive
+
+| Breakpoint | Convention |
+|---|---|
+| `max-width: 768px` | Seuil « mobile/tablette » utilisé dans tout le projet (ex. `topic_show.css`, `socials.css`) |
+
+- **`/contact/socials`** : à ≤ 768px, `.social-cards` passe en colonne unique avec
+  `align-items: center` → les cards Instagram/Discord/Twitter s'empilent verticalement
+  et se centrent dans leur container (fix séance 9).
+
 ## Améliorations suggérées
 
 1. Centraliser les variables/CSS communs (couleurs, badges) dans un `_variables` + un fichier
